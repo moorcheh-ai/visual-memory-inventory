@@ -217,7 +217,11 @@ def attendance_status() -> dict:
 def attendance_clear() -> dict:
     """Wipe the check in / out history so everyone starts fresh."""
     attendance.clear()
-    return {"ok": True, "message": "Check in / out history cleared.", **attendance.snapshot(_current_identity())}
+    return {
+        **attendance_status(),
+        "ok": True,
+        "message": "Check in / out history cleared.",
+    }
 
 
 @app.post("/api/attendance/{action}")
