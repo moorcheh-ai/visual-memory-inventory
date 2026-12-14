@@ -85,6 +85,17 @@
 
   checkinBtn.addEventListener("click", () => act("checkin"));
   checkoutBtn.addEventListener("click", () => act("checkout"));
+  $("clearBtn").addEventListener("click", async () => {
+    if (!window.confirm("Wipe all check in / out history and start again?")) return;
+    try {
+      const res = await fetch("/api/attendance/clear", { method: "POST" });
+      const data = await res.json();
+      msg.textContent = data.message || "";
+      render(data);
+    } catch (_) {
+      msg.textContent = "Cannot reach the app.";
+    }
+  });
 
   poll();
   setInterval(poll, 700);

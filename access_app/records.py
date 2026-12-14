@@ -36,6 +36,106 @@ def load_roster() -> list[dict[str, Any]]:
     return _load_json(ROSTER_PATH, [])
 
 
+def upsert_roster_entry(
+    name: str,
+    role: str = "",
+    department: str = "",
+    shift_end: str = "",
+    next_person: str = "",
+    can_override: bool = False,
+) -> dict[str, Any]:
+    """Add or update a roster entry so a newly enrolled face can check in / out.
+
+    Matches an existing entry by name or alias (case-insensitive). Empty fields
+    keep the existing value (or a sensible default for a new entry).
+    """
+    name = " ".join((name or "").split())
+    roster = load_roster()
+    key = name.lower()
+    entry: dict[str, Any] | None = None
+    for item in roster:
+        names = [str(item.get("name", "")), *item.get("aliases", [])]
+        if any(key == n.lower() for n in names):
+            entry = item
+            break
+    if entry is None:
+        entry = {
+            "name": name,
+            "aliases": [],
+            "role": "Associate",
+            "can_override": False,
+            "department": "the sales floor",
+            "shift_end": "5:00 PM",
+            "next_person": "",
+        }
+        roster.append(entry)
+    if role:
+        entry["role"] = role
+    if department:
+        entry["department"] = department
+    if shift_end:
+        entry["shift_end"] = shift_end
+    if next_person:
+        entry["next_person"] = next_person
+    if can_override:
+        entry["can_override"] = True
+    RECORDS_DIR.mkdir(parents=True, exist_ok=True)
+    ROSTER_PATH.write_text(
+        json.dumps(roster, indent=4, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return entry
+
+
+def upsert_roster_entry(
+    name: str,
+    role: str = "",
+    department: str = "",
+    shift_end: str = "",
+    next_person: str = "",
+    can_override: bool = False,
+) -> dict[str, Any]:
+    """Add or update a roster entry so a newly enrolled face can check in / out.
+
+    Matches an existing entry by name or alias (case-insensitive). Empty fields
+    keep the existing value (or a sensible default for a new entry).
+    """
+    name = " ".join((name or "").split())
+    roster = load_roster()
+    key = name.lower()
+    entry: dict[str, Any] | None = None
+    for item in roster:
+        names = [str(item.get("name", "")), *item.get("aliases", [])]
+        if any(key == n.lower() for n in names):
+            entry = item
+            break
+    if entry is None:
+        entry = {
+            "name": name,
+            "aliases": [],
+            "role": "Associate",
+            "can_override": False,
+            "department": "the sales floor",
+            "shift_end": "5:00 PM",
+            "next_person": "",
+        }
+        roster.append(entry)
+    if role:
+        entry["role"] = role
+    if department:
+        entry["department"] = department
+    if shift_end:
+        entry["shift_end"] = shift_end
+    if next_person:
+        entry["next_person"] = next_person
+    if can_override:
+        entry["can_override"] = True
+    RECORDS_DIR.mkdir(parents=True, exist_ok=True)
+    ROSTER_PATH.write_text(
+        json.dumps(roster, indent=4, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return entry
+
+
 def load_inspections() -> list[dict[str, Any]]:
     return _load_json(INSPECTIONS_PATH, [])
 

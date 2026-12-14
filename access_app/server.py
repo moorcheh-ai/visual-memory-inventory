@@ -157,6 +157,10 @@ def faces() -> dict:
 async def faces_enroll(
     name: str = Form(...),
     photos: list[UploadFile] = File(...),
+    role: str = Form(""),
+    department: str = Form(""),
+    shift_end: str = Form(""),
+    next_person: str = Form(""),
 ) -> JSONResponse:
     if not photos:
         raise HTTPException(status_code=400, detail="Upload at least one photo")
@@ -170,6 +174,16 @@ async def faces_enroll(
 
     try:
         result = enroll_person_images(name, files)
+        if result["enrolled"]:
+            from access_app.records import upsert_roster_entry
+
+            result["roster"] = upsert_roster_entry(
+                result["name"],
+                role=role.strip(),
+                department=department.strip(),
+                shift_end=shift_end.strip(),
+                next_person=next_person.strip(),
+            )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -199,6 +213,13 @@ def attendance_status() -> dict:
     }
 
 
+@app.post("/api/attendance/clear")
+def attendance_clear() -> dict:
+    """Wipe the check in / out history so everyone starts fresh."""
+    attendance.clear()
+    return {"ok": True, "message": "Check in / out history cleared.", **attendance.snapshot(_current_identity())}
+
+
 @app.post("/api/attendance/{action}")
 def attendance_act(action: str) -> dict:
     ok, message = attendance.act(action, _current_identity())
@@ -216,6 +237,30 @@ def stock_status() -> dict:
     }
 
 
+@app.get("/api/stock/items")
+def stock_items() -> dict:
+    """Enrolled items that can be counted, and the one being counted now."""
+    from access_app.stock_item import get_stock_item
+
+    names = [item["name"] for item in list_known_items()]
+    current = get_stock_item()
+    if current not in names:
+        names.insert(0, current)
+    return {"current": current, "items": names}
+
+
+@app.post("/api/stock/item")
+def stock_set_item(name: str = Form(...)) -> dict:
+    """Choose which enrolled item the shelf monitor counts."""
+    from access_app.stock_item import set_stock_item
+
+    try:
+        set_stock_item(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, **stock_status()}
+
+
 @app.post("/api/stock/clear")
 def stock_clear() -> dict:
     loop.stock.clear_history()
@@ -224,7 +269,7 @@ def stock_clear() -> dict:
 
 @app.post("/api/stock/ask")
 def stock_ask() -> dict:
-    """Spoken question: record, transcribe, answer only if it mentions juice."""
+    """Spoken question: record, transcribe, answer only if it is about the counted item."""
     ok, message = stock_ask_flow.ask()
     return {"ok": ok, "message": message, **stock_ask_flow.snapshot()}
 

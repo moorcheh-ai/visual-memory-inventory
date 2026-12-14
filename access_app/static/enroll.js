@@ -83,6 +83,10 @@
 
     const fd = new FormData();
     fd.append("name", document.getElementById("personName").value.trim());
+    fd.append("role", document.getElementById("personRole").value.trim());
+    fd.append("department", document.getElementById("personDept").value.trim());
+    fd.append("shift_end", document.getElementById("personShiftEnd").value.trim());
+    fd.append("next_person", document.getElementById("personNext").value.trim());
     for (const f of photoInput.files) {
       fd.append("photos", f, f.name);
     }

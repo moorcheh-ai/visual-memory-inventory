@@ -37,6 +37,22 @@
             Display name
             <input id="personName" name="name" type="text" placeholder="e.g. Alex" required maxlength="64" autocomplete="off" />
           </label>
+          <label>
+            Role (optional)
+            <input id="personRole" name="role" type="text" placeholder="e.g. Shift Lead" maxlength="48" autocomplete="off" />
+          </label>
+          <label>
+            Department / area (optional)
+            <input id="personDept" name="department" type="text" placeholder="e.g. Aisle 2" maxlength="64" autocomplete="off" />
+          </label>
+          <label>
+            Shift ends (optional)
+            <input id="personShiftEnd" name="shift_end" type="text" placeholder="e.g. 5:00 PM" maxlength="16" autocomplete="off" />
+          </label>
+          <label>
+            Next person (optional)
+            <input id="personNext" name="next_person" type="text" placeholder="e.g. Tara Khani" maxlength="64" autocomplete="off" />
+          </label>
           <label class="drop" id="dropZone">
             <input id="photoInput" name="photos" type="file" accept="image/*" multiple required />
             <span id="dropText">Drop photos here or click to choose</span>

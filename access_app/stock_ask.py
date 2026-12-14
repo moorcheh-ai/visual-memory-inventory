@@ -1,7 +1,8 @@
-"""Spoken juice question on the shelf page. No LLM.
+"""Spoken stock question on the shelf page. No LLM.
 
 Press Ask, say the question. The clip is transcribed (Whisper). If the words mention
-juice (or bottles) the logged count is spoken. Anything else is ignored: nothing is said.
+the counted item (any enrolled item) or ask "how many" / "count", the logged count is
+spoken. Anything else is ignored: nothing is said.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from access_app.config import STOCK_RECORD_S
-from access_app.stock import JuiceStock, count_phrase, is_juice_question
+from access_app.stock import JuiceStock, count_phrase, is_stock_question
+from access_app.stock_item import get_stock_item
 from access_app.voice import record_clip, transcribe
 
 
@@ -73,12 +75,12 @@ class StockAsk:
             self._set(state="thinking", message="Transcribing...")
             text = transcribe(clip)
             stage = "answering"
-            if not is_juice_question(text):
-                # Not about juice: stay silent.
+            if not is_stock_question(text):
+                # Not about the counted item: stay silent.
                 self._set(
                     state="ignored",
                     transcript=text,
-                    message="Not a juice question, so I did not answer."
+                    message=f"Not a question about {get_stock_item().lower()}, so I did not answer."
                     if text
                     else "I did not hear anything.",
                 )

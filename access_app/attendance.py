@@ -60,6 +60,12 @@ class Attendance:
                 continue
         return events
 
+    def clear(self) -> None:
+        """Wipe all check in / out history. Everyone is 'out' again."""
+        with self._lock:
+            self._events = []
+            ATTENDANCE_LOG.write_text("", encoding="utf-8")
+
     def _status_of(self, name: str) -> str:
         """'in' or 'out', from the person's latest event."""
         for event in reversed(self._events):

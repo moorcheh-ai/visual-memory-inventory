@@ -34,12 +34,12 @@ from access_app.config import (
     AUTO_SPEAK,
     INVENTORY_ALERT_SPEAK,
     STOCK_DROP_SPEAK,
-    STOCK_ITEM,
 )
+from access_app.stock_item import get_stock_item
 
 
 def _is_stock_item(name: Any) -> bool:
-    return bool(name) and str(name).strip().lower() == STOCK_ITEM.strip().lower()
+    return bool(name) and str(name).strip().lower() == get_stock_item().strip().lower()
 from access_app.inventory_memory import InventoryMemory
 from access_app.product_card import ProductTracker
 from access_app.stock import JuiceStock
@@ -169,7 +169,7 @@ class RecognitionLoop:
                 2,
             )
         count = self._stock.count()
-        label = "COUNTING" if count is None else f"JUICE BOTTLES: {count}"
+        label = "COUNTING" if count is None else f"{get_stock_item().upper()}: {count}"
         cv2.rectangle(view, (0, 0), (view.shape[1], 42), (60, 60, 60), -1)
         cv2.putText(
             view,

@@ -18,25 +18,22 @@ from typing import Any
 
 from access_app.config import (
     STOCK_HOLD_SCANS,
-    STOCK_ITEM,
     STOCK_PERCENTILE,
     STOCK_RESTOCK_NOTE,
     STOCK_SCANS,
 )
+from access_app.stock_item import GENERIC_WORDS, get_stock_item, item_words, plural, stem
 
 ROOT = Path(__file__).resolve().parent.parent
 STOCK_LOG = ROOT / "stock_log.jsonl"
 MAX_EVENTS = 50
-JUICE_WORDS = ("juice", "juices", "bottle", "bottles")
-
-
 def count_phrase(count: int) -> str:
-    noun = STOCK_ITEM.lower()
+    noun = get_stock_item().lower()
     if count == 0:
-        return f"There are no {noun}s on the shelf."
+        return f"There are no {plural(noun)} on the shelf."
     if count == 1:
         return f"There is 1 {noun} on the shelf."
-    return f"There are {count} {noun}s on the shelf."
+    return f"There are {count} {plural(noun)} on the shelf."
 
 
 def restock_note() -> str:
@@ -44,7 +41,7 @@ def restock_note() -> str:
     try:
         from core.retail_guide import load_catalog
 
-        note = str(load_catalog().get(STOCK_ITEM.lower(), {}).get("restock") or "").strip()
+        note = str(load_catalog().get(get_stock_item().lower(), {}).get("restock") or "").strip()
     except Exception:  # noqa: BLE001
         note = ""
     return note or STOCK_RESTOCK_NOTE
@@ -57,16 +54,22 @@ def drop_line(previous: int, now: int) -> str:
     return f"{line} {note}" if note else line
 
 
-def is_juice_question(text: str) -> bool:
-    """True when the spoken words mention juice (or bottles). Anything else is ignored."""
+def is_stock_question(text: str) -> bool:
+    """True when the spoken words name the counted item (any item) or ask for a count."""
     words = {w.strip(".,!?;:'\"").lower() for w in (text or "").split()}
-    return any(w in words for w in JUICE_WORDS)
+    words.discard("")
+    if {stem(w) for w in words} & item_words():
+        return True
+    return bool(words & GENERIC_WORDS)
+
+
+is_juice_question = is_stock_question  # old name, kept for compatibility
 
 
 class JuiceStock:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._item = STOCK_ITEM.lower()
+        self._item = get_stock_item().lower()
         self._scans: deque[tuple[float, int]] = deque(maxlen=max(2, STOCK_SCANS))
         self._count: int | None = None
         self._raw_now = 0
@@ -91,6 +94,21 @@ class JuiceStock:
     def count(self) -> int | None:
         with self._lock:
             return self._count
+
+    def _sync_item(self) -> None:
+        """If the counted item was changed, restart the count for the new item."""
+        item = get_stock_item().lower()
+        with self._lock:
+            if item == self._item:
+                return
+            self._item = item
+            self._scans.clear()
+            self._count = None
+            self._raw_now = 0
+            self._candidate = None
+            self._candidate_scans = 0
+            self._last_alert = None
+            self._updated = time.time()
 
     def clear_history(self) -> None:
         """Erase the add/remove history and its log file. The live count is kept."""
@@ -134,6 +152,7 @@ class JuiceStock:
         Returns the new history event when the logged count changed on this scan, else None.
         """
         now = time.time() if now is None else now
+        self._sync_item()
         if not ready:
             with self._lock:
                 self._scans.clear()
@@ -170,6 +189,7 @@ class JuiceStock:
                 kind, delta = "removed", stable - previous
             event = {
                 "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "item": get_stock_item(),
                 "kind": kind,
                 "delta": delta,
                 "count": stable,
@@ -191,7 +211,7 @@ class JuiceStock:
         scan_s = self.scan_seconds()
         with self._lock:
             return {
-                "item": STOCK_ITEM,
+                "item": get_stock_item(),
                 "count": self._count,
                 "seeing_now": self._raw_now,
                 "last_alert": self._last_alert,

@@ -8,13 +8,49 @@
   }
 
   function describe(ev) {
-    if (ev.kind === "baseline") return `Starting count: ${ev.count}`;
+    const who = ev.item ? `${ev.item}: ` : "";
+    if (ev.kind === "baseline") return `${who}Starting count: ${ev.count}`;
     const n = Math.abs(ev.delta);
     const verb = ev.kind === "added" ? "added" : "removed";
-    return `${n} ${verb} \u2192 ${ev.count}`;
+    return `${who}${n} ${verb} \u2192 ${ev.count}`;
   }
 
+  let shownItem = null;
+  async function loadItems(force) {
+    try {
+      const res = await fetch("/api/stock/items");
+      const data = await res.json();
+      const sel = $("itemSelect");
+      if (!force && document.activeElement === sel) return;
+      sel.innerHTML = "";
+      for (const name of data.items || []) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      }
+      sel.value = data.current;
+    } catch (_) {}
+  }
+
+  $("itemSelect").addEventListener("change", async (e) => {
+    const fd = new FormData();
+    fd.append("name", e.target.value);
+    try {
+      const res = await fetch("/api/stock/item", { method: "POST", body: fd });
+      render(await res.json());
+    } catch (_) {
+      $("askMsg").textContent = "Cannot reach the app.";
+    }
+  });
+
   function render(data) {
+    if (data.item && data.item !== shownItem) {
+      shownItem = data.item;
+      $("itemLabel").textContent = data.item.toLowerCase();
+      $("itemAsk").textContent = data.item.toLowerCase();
+      loadItems(true);
+    }
     setPill($("edgePill"), data.edge_ok, "Edge OK", "Edge down");
     setPill($("camPill"), data.camera_ok, "Camera OK", "Camera down");
     $("count").textContent = data.count == null ? "Counting\u2026" : String(data.count);
@@ -93,6 +129,7 @@
     }
   });
 
+  loadItems(true);
   poll();
   setInterval(poll, 700);
 })();

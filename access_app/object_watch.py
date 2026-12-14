@@ -290,12 +290,12 @@ class ObjectWatch:
         score = float(best.get("score", 0.0) or 0.0)
         name = best.get("text") or best.get("label") or "Unknown"
         from access_app.config import (
-            STOCK_ITEM,
             STOCK_KEEP_THRESHOLD,
             STOCK_MATCH_THRESHOLD,
         )
+        from access_app.stock_item import get_stock_item
 
-        is_stock = str(name).lower() == STOCK_ITEM.lower()
+        is_stock = str(name).lower() == get_stock_item().lower()
         # The counted item has its own (lower) threshold. Other items use `threshold`.
         # `threshold` is the strict fallback value for the center-crop case, so leave that alone.
         limit = threshold
@@ -374,9 +374,11 @@ class ObjectWatch:
             used_fallback = True
 
         thr = self._fallback_threshold if used_fallback else self._match_threshold
-        from access_app.config import STOCK_ITEM, STOCK_MAX
+        from access_app.config import STOCK_MAX
+        from access_app.stock_item import get_stock_item
 
-        stock_key = STOCK_ITEM.lower()
+        stock_name = get_stock_item()
+        stock_key = stock_name.lower()
         found: list[dict[str, Any]] = []
         seen: set[str] = set()
         stock_boxes: list[tuple[int, int, int, int]] = []
@@ -450,7 +452,7 @@ class ObjectWatch:
             next_prev.append((prev_box, age + 1))
             found.append(
                 {
-                    "name": STOCK_ITEM,
+                    "name": stock_name,
                     "shelf": "",
                     "description": "",
                     "score": None,

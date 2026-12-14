@@ -32,8 +32,12 @@
       <section class="panel live">
         <div class="panel-head">
           <h2>Shelf camera</h2>
-          <p>Add or remove juice bottles in view. The count updates after the shelf holds steady for a few seconds.</p>
+          <p>Add or remove <strong id="itemLabel">items</strong> in view. The count updates after the shelf holds steady for a few seconds.</p>
         </div>
+        <label>
+          Item to count
+          <select id="itemSelect"></select>
+        </label>
         <div class="viewport">
           <img id="stream" src="/api/stream?view=stock" alt="Shelf camera" />
         </div>
@@ -58,7 +62,7 @@
         <section class="panel assistant">
           <div class="panel-head">
             <h2>Ask</h2>
-            <p>Press Ask, then say a question about the juice, like "How many juices are there?" Anything else is ignored.</p>
+            <p>Press Ask, then say a question about the counted item, like "How many <span id="itemAsk">items</span> are there?" Anything else is ignored.</p>
           </div>
           <div class="assistant-actions">
             <button type="button" id="askBtn">Ask</button>
