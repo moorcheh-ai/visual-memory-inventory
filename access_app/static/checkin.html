@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Check in - Visual Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="/static/brand/moorcheh-logo.png" type="image/png" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <img class="brand-logo" src="/static/brand/moorcheh-logo.png" alt="Moorcheh" width="48" height="48" />
+        <div>
+          <p class="brand-name">Moorcheh</p>
+          <h1>Check in / Check out</h1>
+          <p class="sub">Face recognition · shift desk</p>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="edgePill" class="pill">Edge…</span>
+        <span id="camPill" class="pill">Camera…</span>
+        <a class="pill" href="/shelf">Shelf Monitor →</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel live">
+        <div class="panel-head">
+          <h2>Camera</h2>
+          <p>Stand in front of the camera. Once your face is recognized, choose Check in or Check out.</p>
+        </div>
+        <div class="viewport">
+          <img id="stream" src="/api/stream" alt="Live camera" />
+        </div>
+        <div class="status-row">
+          <div>
+            <div class="label">Recognized</div>
+            <div id="who" class="mono">Nobody yet</div>
+          </div>
+          <div>
+            <div class="label">Shift status</div>
+            <div id="status" class="mono">-</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Your shift</h2>
+            <p>Demo roster data. No time windows are enforced in this demo.</p>
+          </div>
+          <dl class="product-facts">
+            <dt>Name</dt><dd id="pName">-</dd>
+            <dt>Role</dt><dd id="pRole">-</dd>
+            <dt>Handling</dt><dd id="pDept">-</dd>
+            <dt>Shift ends</dt><dd id="pEnd">-</dd>
+            <dt>Next person</dt><dd id="pNext">-</dd>
+          </dl>
+          <div class="assistant-actions">
+            <button type="button" id="checkinBtn" disabled>Check in</button>
+            <button type="button" id="checkoutBtn" class="ghost" disabled>Check out</button>
+          </div>
+          <p id="msg" class="product-note"></p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Recent activity</h2>
+          </div>
+          <ul id="recent" class="people"></ul>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/checkin.js"></script>
+</body>
+</html>

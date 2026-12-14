@@ -1,0 +1,46 @@
+[
+    {
+        "name":  "Tara Khani",
+        "aliases":  [
+                        "Tara"
+                    ],
+        "role":  "Store Manager",
+        "can_override":  true,
+        "department":  "the front desk",
+        "shift_end":  "5:00 PM",
+        "next_person":  "Neel"
+    },
+    {
+        "name":  "Nicolai Tesla",
+        "aliases":  [
+                        "Nicolai"
+                    ],
+        "role":  "Shift Lead",
+        "can_override":  true,
+        "department":  "Aisle 1",
+        "shift_end":  "5:00 PM",
+        "next_person":  "Marcus Vance"
+    },
+    {
+        "name":  "Neel",
+        "aliases":  [
+
+                    ],
+        "role":  "Shift Lead",
+        "can_override":  true,
+        "department":  "Aisle 3 and the juice shelf",
+        "shift_end":  "5:00 PM",
+        "next_person":  "Tara Khani"
+    },
+    {
+        "name":  "Marcus Vance",
+        "aliases":  [
+                        "Marcus"
+                    ],
+        "role":  "Associate",
+        "can_override":  false,
+        "department":  "the receiving dock",
+        "shift_end":  "5:00 PM",
+        "next_person":  "Tara Khani"
+    }
+]

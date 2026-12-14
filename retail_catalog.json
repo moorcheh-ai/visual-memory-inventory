@@ -1,0 +1,30 @@
+{
+  "Axe deodorant": {
+    "say": "Axe deodorant",
+    "shelf": "the personal care shelf",
+    "description": "Black Axe body spray can, deodorant for personal care."
+  },
+  "Coffee cup": {
+    "say": "Coffee cup",
+    "shelf": "the drinkware shelf",
+    "description": "White ceramic coffee mug for hot drinks.",
+    "sku": "SKU-8842",
+    "count": "4",
+    "restock": "Restock batch #409 arrives tomorrow at 08:00 AM via Dock 4."
+  },
+  "House key": {
+    "say": "House key",
+    "shelf": "the keys and hardware shelf",
+    "description": "Brass house key for the front door."
+  },
+  "Mouse": {
+    "say": "Mouse",
+    "shelf": "the computer accessories shelf",
+    "description": "Black wireless computer mouse."
+  },
+  "Smart watch": {
+    "say": "Smart watch",
+    "shelf": "the wearables shelf",
+    "description": "Smart watch with a dark mesh band."
+  }
+}
