@@ -1,0 +1,18 @@
+[
+  {
+    "id": "insp-aisle-3-0630",
+    "aisle": "Aisle 3",
+    "inspector": "Nicolai Tesla",
+    "time": "06:30 AM",
+    "date": "2026-11-29",
+    "note": "Shelf count and restock check completed. Signed off by shift lead."
+  },
+  {
+    "id": "insp-aisle-1-0545",
+    "aisle": "Aisle 1",
+    "inspector": "Marcus Vance",
+    "time": "05:45 AM",
+    "date": "2026-11-29",
+    "note": "Floor check completed. No restock action needed."
+  }
+]
