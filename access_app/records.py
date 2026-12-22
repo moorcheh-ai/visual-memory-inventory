@@ -1,6 +1,6 @@
 """Shift roster and inspection records loaded from uploaded files.
 
-records/roster.json and records/inspections.json start empty.
+Local files live in data/roster.json and data/inspections.json (gitignored).
 Upload JSON or CSV through the enroll page or the /api/records endpoints.
 Search uses Moorcheh Edge when it is up, otherwise the uploaded local records.
 """
@@ -15,12 +15,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-from access_app.config import RECORDS_STORE, RECORDS_URL
+from access_app.config import DATA_DIR, RECORDS_STORE, RECORDS_URL
 
 ROOT = Path(__file__).resolve().parent.parent
-RECORDS_DIR = ROOT / "records"
-ROSTER_PATH = RECORDS_DIR / "roster.json"
-INSPECTIONS_PATH = RECORDS_DIR / "inspections.json"
+RECORDS_DIR = DATA_DIR
+ROSTER_PATH = DATA_DIR / "roster.json"
+INSPECTIONS_PATH = DATA_DIR / "inspections.json"
 
 _WORD = re.compile(r"[a-z0-9]+")
 _AISLE = re.compile(r"aisle\s*(\d+)", re.IGNORECASE)

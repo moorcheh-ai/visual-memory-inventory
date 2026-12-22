@@ -4,7 +4,7 @@ The camera loop feeds ONE reading per object scan into `StockCounter.observe`
 (not one per video frame). The shown count is taken from the last STOCK_SCANS scans:
 the upper part of those readings (detectors miss bottles far more often than they
 invent them), and it must hold for STOCK_HOLD_SCANS scans in a row before it is logged.
-Every real change is appended to stock_log.jsonl and shown in the UI.
+Every real change is appended to data/stock_log.jsonl and shown in the UI.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from access_app.config import (
 from access_app.stock_item import GENERIC_WORDS, get_stock_item, item_words, plural, stem
 
 ROOT = Path(__file__).resolve().parent.parent
-STOCK_LOG = ROOT / "stock_log.jsonl"
+STOCK_LOG = ROOT / "data" / "stock_log.jsonl"
 MAX_EVENTS = 50
 def count_phrase(count: int) -> str:
     noun = get_stock_item().lower()
@@ -118,6 +118,7 @@ class StockCounter:
         with self._lock:
             self._events = []
             self._updated = time.time()
+            STOCK_LOG.parent.mkdir(parents=True, exist_ok=True)
             STOCK_LOG.write_text("", encoding="utf-8")
 
     def scan_seconds(self) -> float | None:
@@ -204,6 +205,7 @@ class StockCounter:
             self._events.append(event)
             self._events = self._events[-MAX_EVENTS:]
             self._updated = now
+            STOCK_LOG.parent.mkdir(parents=True, exist_ok=True)
             with STOCK_LOG.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(event) + "\n")
         result = dict(event, previous=previous)

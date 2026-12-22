@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KNOWN_FACES_DIR = ROOT / "known_faces"
 KNOWN_OBJECTS_DIR = ROOT / "known_objects"
+DATA_DIR = ROOT / "data"
 
 BASE_URL = os.environ.get("MOORCHEH_BASE_URL", "http://localhost:8083").rstrip("/")
 OBJECTS_URL = os.environ.get("MOORCHEH_OBJECTS_URL", "http://localhost:8081").rstrip("/")

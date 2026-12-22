@@ -4,7 +4,7 @@ Flow:
 1. Ask: needs a recognized, rostered face. Records a clip, transcribes it.
 2. Answer: the matching inspection, plus the person's clearance. Spoken aloud.
 3. Confirm: only the same person, only when clearance allows it.
-   Writes override_log.jsonl and sends the confirm signal.
+   Writes data/override_log.jsonl and sends the confirm signal.
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from pathlib import Path
 from typing import Any
 
 from access_app.actuate import confirm_signal
-from access_app.config import RECORD_SECONDS
-from access_app.records import ROOT, find_person, search_inspections
+from access_app.config import DATA_DIR, RECORD_SECONDS
+from access_app.records import find_person, search_inspections
 from access_app.voice import record_clip, transcribe
 
-OVERRIDE_LOG = ROOT / "override_log.jsonl"
+OVERRIDE_LOG = DATA_DIR / "override_log.jsonl"
 
 
 def build_answer(person: dict[str, Any], question: str) -> tuple[str, bool]:
@@ -171,6 +171,7 @@ class Assistant:
             "answer": answer,
             "actuation": actuation,
         }
+        OVERRIDE_LOG.parent.mkdir(parents=True, exist_ok=True)
         with OVERRIDE_LOG.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry) + "\n")
 

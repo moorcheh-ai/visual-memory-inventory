@@ -1,8 +1,8 @@
 """Face-gated check in / check out.
 
 A recognized person on the uploaded roster presses Check in or Check out.
-Shift details come only from records/roster.json.
-Every action is appended to attendance_log.jsonl.
+Shift details come only from data/roster.json.
+Every action is appended to data/attendance_log.jsonl.
 """
 
 from __future__ import annotations
@@ -12,9 +12,10 @@ import threading
 import time
 from typing import Any
 
-from access_app.records import ROOT, find_person
+from access_app.config import DATA_DIR
+from access_app.records import find_person
 
-ATTENDANCE_LOG = ROOT / "attendance_log.jsonl"
+ATTENDANCE_LOG = DATA_DIR / "attendance_log.jsonl"
 
 
 def _first_name(person: dict[str, Any]) -> str:
@@ -63,6 +64,7 @@ class Attendance:
         """Wipe all check in / out history. Everyone is 'out' again."""
         with self._lock:
             self._events = []
+            ATTENDANCE_LOG.parent.mkdir(parents=True, exist_ok=True)
             ATTENDANCE_LOG.write_text("", encoding="utf-8")
 
     def _status_of(self, name: str) -> str:
@@ -129,6 +131,7 @@ class Attendance:
                     "action": action,
                 }
                 self._events.append(event)
+                ATTENDANCE_LOG.parent.mkdir(parents=True, exist_ok=True)
                 with ATTENDANCE_LOG.open("a", encoding="utf-8") as handle:
                     handle.write(json.dumps(event) + "\n")
         self._voice.say(spoken, force=True)

@@ -2,7 +2,7 @@
 
 There is no built-in item. STOCK_ITEM may set one at boot; otherwise the shelf page
 (or POST /api/stock/item) must choose an enrolled item. The choice is remembered
-in stock_item.json across restarts.
+in data/stock_item.json across restarts.
 """
 
 from __future__ import annotations
@@ -10,12 +10,10 @@ from __future__ import annotations
 import json
 import re
 import threading
-from pathlib import Path
 
-from access_app.config import STOCK_ITEM as DEFAULT_ITEM
+from access_app.config import DATA_DIR, STOCK_ITEM as DEFAULT_ITEM
 
-ROOT = Path(__file__).resolve().parent.parent
-STATE_PATH = ROOT / "stock_item.json"
+STATE_PATH = DATA_DIR / "stock_item.json"
 
 _lock = threading.Lock()
 _current: str | None = None
@@ -50,6 +48,7 @@ def set_stock_item(name: str) -> str:
         raise ValueError("Item name is required")
     with _lock:
         _current = name
+        STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
         STATE_PATH.write_text(json.dumps({"item": name}) + "\n", encoding="utf-8")
     return name
 

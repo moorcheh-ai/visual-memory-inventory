@@ -250,7 +250,7 @@ class VisualMemory:
         count: str = "",
         restock: str = "",
     ) -> dict[str, Any]:
-        """Enroll product photos into Moorcheh Edge and update retail_catalog.json."""
+        """Enroll product photos into Moorcheh Edge and update data/catalog.json."""
         return enroll_item_images(
             name,
             shelf,

@@ -1,6 +1,6 @@
 """Product card: what the camera identified, and the one spoken line for it.
 
-Facts come from the enrolled catalog (retail_catalog.json + known_objects/).
+Facts come from the enrolled catalog (data/catalog.json + known_objects/).
 The card stays up for PRODUCT_HOLD_S after the item leaves the frame.
 The line is spoken when a new item is identified, or when the same item
 returns after being out of view for REPEAT_AFTER_S.

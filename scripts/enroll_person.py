@@ -6,7 +6,7 @@ Run from repo root (Edge faces container must be up):
       --role "Associate" --department "Aisle 2" --shift-end "5:00 PM" --next-person "Tara Khani"
 
 Photos are copied to known_faces/<name>/ and embedded, same as the /enroll page.
-Role fields are optional; they are written to records/roster.json.
+Role fields are optional; they are written to data/roster.json.
 """
 
 from __future__ import annotations
