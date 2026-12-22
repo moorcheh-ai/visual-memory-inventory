@@ -10,23 +10,26 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from access_app.config import BASE_URL, OBJECTS_URL
+from access_app.config import BASE_URL, DATA_DIR, OBJECTS_URL
 
 PLACEHOLDER = "UNLICENSED"
 LICENSE_URL = "https://moorcheh.ai/products/edge/license"
 BOARD_LICENSE_DIR = Path("/home/arduino/.moorcheh-edge")
 BOARD_LICENSE_PATH = BOARD_LICENSE_DIR / "license.key"
+APP_LICENSE_PATH = DATA_DIR / ".moorcheh-edge-license"
 
 
 def host_license_path() -> Path:
-    """Canonical board license path, with a home-dir fallback for local runs."""
+    """License file the App Lab container can write. Edge reads the board copy."""
+    if DATA_DIR.is_dir() or Path("/app/data").is_dir():
+        return APP_LICENSE_PATH
     if BOARD_LICENSE_DIR.exists() or Path("/home/arduino").is_dir():
         return BOARD_LICENSE_PATH
     return Path.home() / ".moorcheh-edge" / "license.key"
 
 
 def license_paths() -> list[Path]:
-    paths: list[Path] = []
+    paths: list[Path] = [APP_LICENSE_PATH]
     env_path = (os.environ.get("MOORCHEH_LICENSE_PATH") or "").strip()
     if env_path:
         raw = Path(env_path).expanduser()
@@ -102,7 +105,7 @@ def save_license(token: str) -> dict[str, str | bool]:
 
     path = ensure_license_file()
     written: list[str] = []
-    for candidate in {path, BOARD_LICENSE_PATH, Path.home() / ".moorcheh-edge" / "license.key"}:
+    for candidate in {path, APP_LICENSE_PATH, BOARD_LICENSE_PATH, Path.home() / ".moorcheh-edge" / "license.key"}:
         try:
             _write_in_place(candidate, value)
             written.append(str(candidate))
@@ -113,7 +116,7 @@ def save_license(token: str) -> dict[str, str | bool]:
         raise RuntimeError("Could not save the Moorcheh Edge license on this board.")
 
     restarted = restart_edge_containers()
-    edge_ok = wait_for_edge(timeout_s=20.0 if restarted else 4.0)
+    edge_ok = wait_for_edge(timeout_s=30.0)
     return {
         "ok": True,
         "installed": True,

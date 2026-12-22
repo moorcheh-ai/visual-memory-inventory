@@ -16,7 +16,7 @@ required_devices:
 variables:
   - name: MOORCHEH_LICENSE_PATH
     description: "Board path to the Moorcheh Edge license file"
-    default_value: "/home/arduino/.moorcheh-edge/license.key"
+    default_value: "/app/data/.moorcheh-edge-license"
     hidden: true
   - name: MOORCHEH_BASE_URL
     description: "Moorcheh Edge faces service URL (Compose default: http://moorcheh-edge-faces:8080)"
