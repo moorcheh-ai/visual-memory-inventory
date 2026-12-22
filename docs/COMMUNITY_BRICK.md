@@ -56,6 +56,20 @@ Once listed, users can install Visual Memory from App Lab's Bricks panel.
 
 ## Build a local App Lab test ZIP
 
+To preserve the known-working export exactly, run
+
+```powershell
+python scripts/package_app_lab_test.py --baseline "$HOME/Downloads/Edge AI/visual-memory-AppLab-brick.zip"
+```
+
+This creates `dist/visual-memory-AppLab-brick-baseline.zip` with identical
+contents. The export includes example face and product images. Review them
+before sharing the archive publicly.
+
+The source-built test ZIP uses the app-local ID `visual_memory`. The
+namespaced ID `moorcheh:visual_memory` is for the published registry Brick
+and requires a registry installation.
+
 From the repository root, run
 
 ```powershell
