@@ -35,4 +35,5 @@ data/
 
 .wsl-export
 attendance_log.jsonl
+stock_item.json
 demo_faces/

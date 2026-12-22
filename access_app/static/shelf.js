@@ -23,17 +23,22 @@
       const sel = $("itemSelect");
       if (!force && document.activeElement === sel) return;
       sel.innerHTML = "";
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = "Select an item";
+      sel.appendChild(blank);
       for (const name of data.items || []) {
         const opt = document.createElement("option");
         opt.value = name;
         opt.textContent = name;
         sel.appendChild(opt);
       }
-      sel.value = data.current;
+      sel.value = data.current || "";
     } catch (_) {}
   }
 
   $("itemSelect").addEventListener("change", async (e) => {
+    if (!e.target.value) return;
     const fd = new FormData();
     fd.append("name", e.target.value);
     try {

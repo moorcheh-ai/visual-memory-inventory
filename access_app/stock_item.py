@@ -1,7 +1,8 @@
 """Which enrolled item the shelf monitor counts (not hardcoded to juice).
 
-Default comes from the STOCK_ITEM env var. It can be changed live from the shelf page
-(or POST /api/stock/item) and is remembered in stock_item.json across restarts.
+There is no built-in item. STOCK_ITEM may set one at boot; otherwise the shelf page
+(or POST /api/stock/item) must choose an enrolled item. The choice is remembered
+in stock_item.json across restarts.
 """
 
 from __future__ import annotations

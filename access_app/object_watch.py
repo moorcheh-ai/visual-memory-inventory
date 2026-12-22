@@ -295,7 +295,8 @@ class ObjectWatch:
         )
         from access_app.stock_item import get_stock_item
 
-        is_stock = str(name).lower() == get_stock_item().lower()
+        stock_item = get_stock_item().lower()
+        is_stock = bool(stock_item) and str(name).lower() == stock_item
         # The counted item has its own (lower) threshold. Other items use `threshold`.
         # `threshold` is the strict fallback value for the center-crop case, so leave that alone.
         limit = threshold
@@ -306,7 +307,7 @@ class ObjectWatch:
         if score < limit:
             return "Unknown", score
         # Near-ties between DIFFERENT items stay Unknown. Extra photos of the same item
-        # (e.g. 7 juice photos) are not a tie, so skip matches with the same name.
+        # (several photos of the same item) are not a tie, so skip matches with the same name.
         best_name = str(name)
         for other in matches[1:]:
             other_name = str(other.get("text") or other.get("label") or "")
@@ -378,7 +379,7 @@ class ObjectWatch:
         from access_app.stock_item import get_stock_item
 
         stock_name = get_stock_item()
-        stock_key = stock_name.lower()
+        stock_key = stock_name.lower() if stock_name else ""
         found: list[dict[str, Any]] = []
         seen: set[str] = set()
         stock_boxes: list[tuple[int, int, int, int]] = []
@@ -398,7 +399,7 @@ class ObjectWatch:
                 continue
             if matched:
                 key = label.lower()
-                if key == stock_key:
+                if stock_key and key == stock_key:
                     # Counted item: every separate box counts, overlaps do not.
                     if len(stock_boxes) >= STOCK_MAX:
                         continue

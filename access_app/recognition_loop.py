@@ -42,7 +42,7 @@ def _is_stock_item(name: Any) -> bool:
     return bool(name) and str(name).strip().lower() == get_stock_item().strip().lower()
 from access_app.inventory_memory import InventoryMemory
 from access_app.product_card import ProductTracker
-from access_app.stock import JuiceStock
+from access_app.stock import StockCounter
 from access_app.object_watch import ObjectWatch
 from core.retail_guide import RetailVoice
 
@@ -85,7 +85,7 @@ class RecognitionLoop:
         self._voice = RetailVoice()
         self._inventory = InventoryMemory()
         self._product = ProductTracker()
-        self._stock = JuiceStock()
+        self._stock = StockCounter()
         self._last_guide = ""
         self._last_inventory_line = ""
         self._frame_i = 0
@@ -99,7 +99,7 @@ class RecognitionLoop:
         self._last_object_gen = -1
 
     @property
-    def stock(self) -> JuiceStock:
+    def stock(self) -> StockCounter:
         return self._stock
 
     @property
@@ -137,7 +137,7 @@ class RecognitionLoop:
             return self._stock_jpeg if view == "stock" else self._frame_jpeg
 
     def _stock_view(self, frame: np.ndarray, hits: list[dict[str, Any]]) -> np.ndarray:
-        """Juice screen picture: object boxes and the count only. No face boxes, no access banner."""
+        """Shelf screen picture: object boxes and the count only. No face boxes, no access banner."""
         view = frame.copy()
         for hit in hits:
             x1, y1, x2, y2 = hit["box"]
@@ -169,7 +169,13 @@ class RecognitionLoop:
                 2,
             )
         count = self._stock.count()
-        label = "COUNTING" if count is None else f"{get_stock_item().upper()}: {count}"
+        item = get_stock_item()
+        if not item:
+            label = "SELECT AN ITEM"
+        elif count is None:
+            label = "COUNTING"
+        else:
+            label = f"{item.upper()}: {count}"
         cv2.rectangle(view, (0, 0), (view.shape[1], 42), (60, 60, 60), -1)
         cv2.putText(
             view,
