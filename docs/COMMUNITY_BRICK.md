@@ -9,16 +9,22 @@ Brick lives in `src/moorcheh/visual_memory/`. The demo in
 Edit the original `access_app/`, `core/`, and `bricks/visual_memory/` sources
 for shared behavior, then run `python scripts/generate_community_brick.py`.
 The generator copies tracked application files, rewrites package imports, and
-generates the standalone Compose configuration. Commit the generated files
-alongside their sources. Changes to the license service belong in
-`scripts/brick_license_service.sh`.
+pins the Compose images. The original application sources matched
+`visual-memory-inventory.zip` when this package was prepared. Commit the
+generated files alongside their sources.
 
 The packaged runtime stores writable state under `/app` when available.
-Set `VISUAL_MEMORY_DATA_ROOT` to override this location. The license service
-shares the board's `/home/arduino/.moorcheh-edge/license.key` with Edge.
-It accepts license submissions on the internal Compose network only. Do not
-publish port 8099 or expose that endpoint to untrusted networks. The web UI
-uses port 8501 and retains the existing activation page.
+Set `VISUAL_MEMORY_DATA_ROOT` to override this location. The original
+license init service synchronizes the app's license file with
+`/home/arduino/.moorcheh-edge/license.key`. Its Compose bind mount expects
+`/home/arduino/ArduinoApps/visual-memory-inventory/data` on the board.
+The web UI uses port 8501 and retains the existing activation page.
+
+**Publication blocker** — confirm the App Lab app's actual board directory.
+For a differently named app, the bind source in `brick_compose.yaml` must
+point to that app's real `data` directory. Automatic app-name-independent
+mounting has not been implemented or validated. Do not publish as a
+general-purpose Brick until this is resolved and tested.
 
 ## Before release
 
@@ -29,7 +35,8 @@ uses port 8501 and retains the existing activation page.
    eligibility if the Edge service is proprietary.
 2. Verify `brick_repo` points to the public repository that will host the
    release. The configured URL is the existing visual-memory-inventory repo.
-3. On VENTUNO Q, test a fresh app with the Brick, a USB camera, and no license.
+3. Resolve the app-data bind requirement above. On VENTUNO Q, test a fresh
+   app with the Brick, a USB camera, and no license.
    Open port 8501, obtain and save a license, then verify recognition, enrollment,
    shelf monitoring, restart persistence, and use from an app with a different
    name. Test existing-license reuse and failed network activation as well.
@@ -59,10 +66,10 @@ Once listed, users can install Visual Memory from App Lab's Bricks panel.
 To preserve the known-working export exactly, run
 
 ```powershell
-python scripts/package_app_lab_test.py --baseline "$HOME/Downloads/Edge AI/visual-memory-AppLab-brick.zip"
+python scripts/package_app_lab_test.py --baseline "$HOME/Downloads/Edge AI/visual-memory-inventory.zip"
 ```
 
-This creates `dist/visual-memory-AppLab-brick-baseline.zip` with identical
+This creates `dist/visual-memory-inventory-baseline.zip` with identical
 contents. The export includes example face and product images. Review them
 before sharing the archive publicly.
 
@@ -76,7 +83,7 @@ From the repository root, run
 python scripts/package_app_lab_test.py
 ```
 
-Import `dist/visual-memory-app-lab-test.zip` through **Apps → Create New App →
+Import `dist/visual-memory-community-local-test.zip` through **Apps → Create New App →
 Import App → Import from Computer**. Keep the ZIP intact. This test package
 embeds the Brick in the app, so registry approval is unnecessary.
 Connect the VENTUNO Q and USB camera, then click **Run**. Open the URL printed
