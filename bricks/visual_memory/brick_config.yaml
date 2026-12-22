@@ -34,7 +34,7 @@ variables:
     default_value: "0.28"
   - name: OBJECT_MATCH_THRESHOLD
     description: "Minimum similarity score for object recognition"
-    default_value: "0.38"
+    default_value: "0.30"
   - name: GUIDANCE_MODE
     description: "Spoken guidance mode: template or llm"
     default_value: "template"
