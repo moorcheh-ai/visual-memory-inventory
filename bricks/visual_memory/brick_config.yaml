@@ -11,8 +11,6 @@ supported_boards:
   - ventunoq
 required_devices:
   - camera
-ports:
-  - 8501
 variables:
   - name: MOORCHEH_LICENSE_PATH
     description: "Board path to the Moorcheh Edge license file"
