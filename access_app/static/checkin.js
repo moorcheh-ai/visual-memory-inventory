@@ -66,7 +66,7 @@
       const res = await fetch("/api/attendance");
       render(await res.json());
     } catch (_) {
-      msg.textContent = "Cannot reach the app. Is ./start.sh running?";
+      msg.textContent = "Cannot reach Visual Memory. Start the app in App Lab.";
     }
   }
 

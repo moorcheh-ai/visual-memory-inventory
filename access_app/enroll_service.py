@@ -55,8 +55,7 @@ def _edge_client() -> MoorchehEdgeApiClient:
     except MoorchehEdgeApiError as exc:
         raise RuntimeError(
             f"Could not reach Moorcheh Edge at {BASE_URL}. "
-            "Start it with: ./start_faces_edge.sh  or  "
-            "moorcheh-edge up --skip-ollama --server-port 8083 -y"
+            "Start Visual Memory in App Lab and confirm the faces Edge container is running."
         ) from exc
     return client
 

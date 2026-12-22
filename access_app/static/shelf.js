@@ -100,7 +100,7 @@
       const res = await fetch("/api/stock");
       render(await res.json());
     } catch (_) {
-      $("answer").textContent = "Cannot reach the app. Is ./start.sh running?";
+      $("answer").textContent = "Cannot reach Visual Memory. Start the app in App Lab.";
     }
   }
 

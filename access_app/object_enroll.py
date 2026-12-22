@@ -89,8 +89,7 @@ def enroll_item_images(
     except ImportError as exc:
         raise RuntimeError(
             "Object embedding is not installed in this environment. "
-            "From the repo folder: pip install torch torchvision "
-            "--index-url https://download.pytorch.org/whl/cpu && pip install ultralytics"
+            "Start Visual Memory in App Lab so it can install the brick packages."
         ) from exc
 
     client = MoorchehEdgeApiClient(OBJECTS_URL, store=OBJECT_STORE)
@@ -99,7 +98,7 @@ def enroll_item_images(
     except MoorchehEdgeApiError as exc:
         raise RuntimeError(
             f"Could not reach the objects Edge at {OBJECTS_URL}. "
-            "Start it with: ./start_objects_edge.sh"
+            "Start Visual Memory in App Lab and confirm the objects Edge container is running."
         ) from exc
 
     embedder = ObjectEmbedder()
