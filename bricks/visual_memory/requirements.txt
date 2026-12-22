@@ -1,8 +1,10 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
+--index-strategy unsafe-best-match
 setuptools<81
 opencv-python-headless
 numpy
 pillow
+requests>=2.31,<3
 moorcheh-edge==0.2.4
 torch
 torchvision
