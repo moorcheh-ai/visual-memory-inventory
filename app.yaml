@@ -1,5 +1,6 @@
 # app.yaml: Arduino App Lab configuration for Visual Memory
 name: Visual Memory
+description: On-device face access, shelf recognition, and shift check-in with Moorcheh Edge.
 icon: 👁️
 ports:
   - 8501
