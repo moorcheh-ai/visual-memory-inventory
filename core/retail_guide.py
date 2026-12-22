@@ -21,6 +21,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "retail_catalog.json"
@@ -89,6 +90,36 @@ def _load_folder_catalog() -> dict[str, dict[str, str]]:
             "restock": "",
         }
     return catalog
+
+
+def save_catalog(raw: dict[str, Any] | list[Any]) -> dict[str, dict[str, str]]:
+    """Replace retail_catalog.json from an uploaded catalog document."""
+    if isinstance(raw, list):
+        data: dict[str, Any] = {}
+        for item in raw:
+            if not isinstance(item, dict) or not str(item.get("name") or "").strip():
+                raise ValueError("Each catalog row needs a name")
+            data[str(item["name"]).strip()] = item
+        raw = data
+    if not isinstance(raw, dict):
+        raise ValueError("Catalog upload must be a JSON object or array")
+    CATALOG_PATH.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return load_catalog()
+
+
+def import_catalog_bytes(raw: bytes, filename: str) -> dict[str, dict[str, str]]:
+    text = raw.decode("utf-8-sig")
+    name = (filename or "").lower()
+    if name.endswith(".csv"):
+        import csv
+        import io
+
+        rows = list(csv.DictReader(io.StringIO(text)))
+        return save_catalog(rows)
+    data = json.loads(text)
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
+        data = data["items"]
+    return save_catalog(data)
 
 
 def load_catalog() -> dict[str, dict[str, str]]:
