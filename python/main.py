@@ -25,9 +25,8 @@ from visual_memory import VisualMemory
 
 from access_app import server as web_server
 from access_app.config import HOST, PORT
-from access_app.license import ensure_placeholder, is_installed, sync_existing_license
+from access_app.license import is_installed, sync_existing_license
 
-ensure_placeholder()
 sync_existing_license()
 
 vm = VisualMemory()

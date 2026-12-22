@@ -15,8 +15,8 @@ ports:
   - 8501
 variables:
   - name: MOORCHEH_LICENSE_PATH
-    description: "Path to the Visual Memory license file mounted into Moorcheh Edge"
-    default_value: "./license.key"
+    description: "Board path to the Moorcheh Edge license file"
+    default_value: "/home/arduino/.moorcheh-edge/license.key"
     hidden: true
   - name: MOORCHEH_BASE_URL
     description: "Moorcheh Edge faces service URL (Compose default: http://moorcheh-edge-faces:8080)"

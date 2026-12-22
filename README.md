@@ -7,7 +7,7 @@ Arduino App Lab app for **Ventuno Q**. It recognizes enrolled people and items f
 1. Import this app in Arduino App Lab and open **Visual Memory**.
 2. Plug a USB camera into the board.
 3. Click **Run**.
-4. When the license window opens, get a free token from [https://moorcheh.ai/products/edge/license](https://moorcheh.ai/products/edge/license), paste it, and save.
+4. The homepage asks for a license if this board does not have one yet. Get a free token from [https://moorcheh.ai/products/edge/license](https://moorcheh.ai/products/edge/license), paste it, and save.
 5. If Edge is still starting, click **Run** again.
 6. Open the app window, or `http://<board-ip>:8501/`.
 

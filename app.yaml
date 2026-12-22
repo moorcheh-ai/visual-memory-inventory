@@ -7,7 +7,7 @@ ports:
 bricks:
   - visual_memory:
       variables:
-        MOORCHEH_LICENSE_PATH: "./license.key"
+        MOORCHEH_LICENSE_PATH: "/home/arduino/.moorcheh-edge/license.key"
         MOORCHEH_BASE_URL: "http://moorcheh-edge-faces:8080"
         MOORCHEH_OBJECTS_URL: "http://moorcheh-edge-objects:8080"
         MOORCHEH_FACE_STORE: "faces"

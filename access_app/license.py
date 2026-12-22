@@ -10,15 +10,19 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from access_app.config import BASE_URL, DATA_DIR, OBJECTS_URL, ROOT
+from access_app.config import BASE_URL, OBJECTS_URL
 
 PLACEHOLDER = "UNLICENSED"
 LICENSE_URL = "https://moorcheh.ai/products/edge/license"
-BRICK_LICENSE_PATH = ROOT / "bricks" / "visual_memory" / "license.key"
-APP_LICENSE_PATH = ROOT / "license.key"
-DATA_LICENSE_PATH = DATA_DIR / "license.key"
-HOST_LICENSE_PATH = Path.home() / ".moorcheh-edge" / "license.key"
-COMPOSE_LICENSE_PATHS = (BRICK_LICENSE_PATH, APP_LICENSE_PATH)
+BOARD_LICENSE_DIR = Path("/home/arduino/.moorcheh-edge")
+BOARD_LICENSE_PATH = BOARD_LICENSE_DIR / "license.key"
+
+
+def host_license_path() -> Path:
+    """Canonical board license path, with a home-dir fallback for local runs."""
+    if BOARD_LICENSE_DIR.exists() or Path("/home/arduino").is_dir():
+        return BOARD_LICENSE_PATH
+    return Path.home() / ".moorcheh-edge" / "license.key"
 
 
 def license_paths() -> list[Path]:
@@ -28,10 +32,7 @@ def license_paths() -> list[Path]:
         raw = Path(env_path).expanduser()
         if raw.is_absolute():
             paths.append(raw)
-        else:
-            paths.append((ROOT / raw).resolve())
-            paths.append((BRICK_LICENSE_PATH.parent / raw).resolve())
-    paths.extend([BRICK_LICENSE_PATH, APP_LICENSE_PATH, DATA_LICENSE_PATH, HOST_LICENSE_PATH])
+    paths.extend([BOARD_LICENSE_PATH, Path.home() / ".moorcheh-edge" / "license.key"])
     unique: list[Path] = []
     seen: set[str] = set()
     for path in paths:
@@ -72,17 +73,17 @@ def is_installed() -> bool:
     return bool(current_token())
 
 
-def ensure_placeholder() -> Path:
-    """Make sure the compose-mounted license file exists as a file, not a folder."""
-    for path in COMPOSE_LICENSE_PATHS:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.is_dir():
-            raise RuntimeError(
-                f"License path is a folder. Delete {path} and start the app again."
-            )
-        if not path.is_file():
-            path.write_text(PLACEHOLDER + "\n", encoding="utf-8")
-    return BRICK_LICENSE_PATH
+def ensure_license_file() -> Path:
+    """Create the host license file Edge mounts, without putting it in the app."""
+    path = host_license_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_dir():
+        raise RuntimeError(
+            f"License path is a folder. Delete {path} and start the app again."
+        )
+    if not path.is_file():
+        path.write_text(PLACEHOLDER + "\n", encoding="utf-8")
+    return path
 
 
 def _write_in_place(path: Path, token: str) -> None:
@@ -99,25 +100,17 @@ def save_license(token: str) -> dict[str, str | bool]:
     if not is_valid_token(value):
         raise ValueError("Paste the full Moorcheh Edge license token.")
 
-    ensure_placeholder()
-    targets = [BRICK_LICENSE_PATH, APP_LICENSE_PATH, DATA_LICENSE_PATH]
-    try:
-        HOST_LICENSE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        targets.append(HOST_LICENSE_PATH)
-    except OSError:
-        pass
-
+    path = ensure_license_file()
     written: list[str] = []
-    errors: list[str] = []
-    for path in targets:
+    for candidate in {path, BOARD_LICENSE_PATH, Path.home() / ".moorcheh-edge" / "license.key"}:
         try:
-            _write_in_place(path, value)
-            written.append(str(path))
-        except OSError as exc:
-            errors.append(f"{path}: {exc}")
+            _write_in_place(candidate, value)
+            written.append(str(candidate))
+        except OSError:
+            continue
 
-    if not any(str(path) in written for path in COMPOSE_LICENSE_PATHS):
-        raise RuntimeError("Could not save the license file the Edge containers read.")
+    if not written:
+        raise RuntimeError("Could not save the Moorcheh Edge license on this board.")
 
     restarted = restart_edge_containers()
     edge_ok = wait_for_edge(timeout_s=20.0 if restarted else 4.0)
@@ -127,19 +120,22 @@ def save_license(token: str) -> dict[str, str | bool]:
         "restarted": restarted,
         "edge_ok": edge_ok,
         "needs_rerun": not edge_ok,
-        "path": str(BRICK_LICENSE_PATH),
+        "path": str(path),
     }
 
 
 def sync_existing_license() -> bool:
-    """Copy a previously installed host license into the app file Edge mounts."""
-    ensure_placeholder()
+    """Keep the mounted host license file in place if a token already exists."""
+    try:
+        ensure_license_file()
+    except OSError:
+        return is_installed()
     token = current_token()
     if not token:
         return False
-    for path in COMPOSE_LICENSE_PATHS:
-        if read_license(path) != token:
-            _write_in_place(path, token)
+    path = host_license_path()
+    if read_license(path) != token:
+        _write_in_place(path, token)
     return True
 
 
@@ -203,5 +199,4 @@ def status() -> dict[str, str | bool]:
         "installed": installed,
         "license_url": LICENSE_URL,
         "edge_ok": _edge_healthy(BASE_URL) and _edge_healthy(OBJECTS_URL) if installed else False,
-        "path": str(BRICK_LICENSE_PATH),
     }

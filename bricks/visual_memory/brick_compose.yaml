@@ -1,21 +1,38 @@
 services:
+  moorcheh-license-init:
+    image: busybox:latest
+    volumes:
+      - /home/arduino/.moorcheh-edge:/license
+    command:
+      [
+        "sh",
+        "-c",
+        "mkdir -p /license && if [ ! -f /license/license.key ]; then echo UNLICENSED > /license/license.key; fi",
+      ]
+
   moorcheh-edge-faces:
     image: moorcheh/moorcheh-edge:latest
     restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_completed_successfully
     ports:
       - "8083:8080"
     volumes:
       - moorcheh-faces-data:/app/data
-      - ${MOORCHEH_LICENSE_PATH:-./license.key}:/app/license.key:ro
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
 
   moorcheh-edge-objects:
     image: moorcheh/moorcheh-edge:latest
     restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_completed_successfully
     ports:
       - "8081:8080"
     volumes:
       - moorcheh-objects-data:/app/data
-      - ${MOORCHEH_LICENSE_PATH:-./license.key}:/app/license.key:ro
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
 
 volumes:
   moorcheh-faces-data:
