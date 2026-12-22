@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import json
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -261,7 +263,7 @@ def stock_items() -> dict:
 
     names = [item["name"] for item in list_known_items()]
     current = get_stock_item()
-    if current not in names:
+    if current and current not in names:
         names.insert(0, current)
     return {"current": current, "items": names}
 
@@ -339,6 +341,62 @@ def inventory_keyframe(name: str) -> FileResponse:
     if KEYFRAME_DIR.resolve() not in path.parents or not path.is_file():
         raise HTTPException(status_code=404, detail="No keyframe yet")
     return FileResponse(path, media_type="image/jpeg")
+
+
+@app.get("/api/records/roster")
+def records_roster() -> dict:
+    from access_app.records import load_roster
+
+    return {"roster": load_roster()}
+
+
+@app.post("/api/records/roster")
+async def records_roster_upload(file: UploadFile = File(...)) -> dict:
+    from access_app.records import import_roster_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload a roster JSON or CSV file")
+    try:
+        roster = import_roster_bytes(raw, file.filename or "roster.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(roster), "roster": roster}
+
+
+@app.get("/api/records/inspections")
+def records_inspections() -> dict:
+    from access_app.records import load_inspections
+
+    return {"inspections": load_inspections()}
+
+
+@app.post("/api/records/inspections")
+async def records_inspections_upload(file: UploadFile = File(...)) -> dict:
+    from access_app.records import import_inspections_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload an inspections JSON or CSV file")
+    try:
+        inspections = import_inspections_bytes(raw, file.filename or "inspections.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(inspections), "inspections": inspections}
+
+
+@app.post("/api/records/catalog")
+async def records_catalog_upload(file: UploadFile = File(...)) -> dict:
+    from core.retail_guide import import_catalog_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload a catalog JSON or CSV file")
+    try:
+        catalog = import_catalog_bytes(raw, file.filename or "catalog.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(catalog), "catalog": catalog}
 
 
 @app.get("/api/objects")
