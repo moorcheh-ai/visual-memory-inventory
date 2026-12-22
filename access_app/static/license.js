@@ -20,7 +20,8 @@
       if (data.installed && data.edge_ok) {
         window.location.replace("/");
       } else if (data.installed) {
-        show("License is saved. Click Run again in App Lab if Edge is still starting.", true);
+        show("License saved. Starting Visual Memory…", true);
+        window.setTimeout(refresh, 1500);
       }
     } catch (_err) {
       show("Cannot reach Visual Memory. Start the app in App Lab.", false);
@@ -49,7 +50,8 @@
         window.location.replace("/");
         return;
       }
-      show("License saved. Click Run again in App Lab to start Edge.", true);
+      show("License saved. Starting Visual Memory…", true);
+      window.setTimeout(refresh, 1500);
     } catch (err) {
       show(err.message || "Could not save the license.", false);
     } finally {

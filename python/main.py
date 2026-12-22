@@ -74,8 +74,8 @@ def _announce_ui_when_ready(port: int) -> None:
     local_url = f"http://localhost:{port}/"
     board_url = f"http://{_board_hostname()}.local:{port}/"
     print("[app] Visual Memory is ready.")
-    print(f"[app] Open {local_url}")
-    print(f"[app] On this network you can also open {board_url}")
+    print(f"[app] Open {board_url}")
+    print(f"[app] On the board, open {local_url}")
     if not is_installed():
         print("[app] Paste your Moorcheh Edge license on that page.")
 
