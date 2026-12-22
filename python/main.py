@@ -50,7 +50,7 @@ def _start_web_ui() -> None:
     port = int(os.environ.get("FACE_ACCESS_PORT", str(PORT)))
     print(f"[app] Visual Memory UI listening on http://0.0.0.0:{port}/")
     if not is_installed():
-        print("[app] License missing. Open the Visual Memory window and paste your Moorcheh Edge license.")
+        print("[app] License missing. Paste your Moorcheh Edge license in the Visual Memory window.")
     uvicorn.run(web_server.app, host=host, port=port, reload=False, log_level="warning")
 
 
