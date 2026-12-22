@@ -8,8 +8,10 @@ Wires the `visual_memory` Custom Brick to:
 from __future__ import annotations
 
 import os
+import socket
 import sys
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,13 +46,50 @@ def _on_guidance(guide: str) -> None:
     print(f"[app] guidance: {guide}")
 
 
+def _usable_hostname(value: str) -> str:
+    name = value.strip().split(".")[0]
+    if not name or name in {"main", "localhost"} or "visual-memory" in name:
+        return ""
+    if len(name) == 12 and all(ch in "0123456789abcdef" for ch in name.lower()):
+        return ""
+    return name
+
+
+def _board_hostname() -> str:
+    for key in ("BOARD_HOSTNAME", "HOSTNAME"):
+        name = _usable_hostname(os.environ.get(key) or "")
+        if name:
+            return name
+    return _usable_hostname(socket.gethostname()) or "moorcheh-edge"
+
+
+def _announce_ui_when_ready(port: int) -> None:
+    deadline = time.time() + 20.0
+    while time.time() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.4):
+                break
+        except OSError:
+            time.sleep(0.2)
+    local_url = f"http://localhost:{port}/"
+    board_url = f"http://{_board_hostname()}.local:{port}/"
+    print("[app] Visual Memory is ready.")
+    print(f"[app] Open {local_url}")
+    print(f"[app] On this network you can also open {board_url}")
+    if not is_installed():
+        print("[app] Paste your Moorcheh Edge license on that page.")
+
+
 def _start_web_ui() -> None:
     web_server.attach_loop(vm.recognition_loop)
     host = os.environ.get("FACE_ACCESS_HOST", HOST)
     port = int(os.environ.get("FACE_ACCESS_PORT", str(PORT)))
-    print(f"[app] Visual Memory UI listening on http://0.0.0.0:{port}/")
-    if not is_installed():
-        print("[app] License missing. Paste your Moorcheh Edge license in the Visual Memory window.")
+    threading.Thread(
+        target=_announce_ui_when_ready,
+        args=(port,),
+        name="visual-memory-ui-ready",
+        daemon=True,
+    ).start()
     uvicorn.run(web_server.app, host=host, port=port, reload=False, log_level="warning")
 
 
