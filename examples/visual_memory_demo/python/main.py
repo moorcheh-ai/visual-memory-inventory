@@ -99,8 +99,7 @@ def _start_recognition_when_licensed() -> None:
     while not license_ready():
         threading.Event().wait(1.0)
     print("[app] License found. Starting recognition.")
-    while not vm.start():
-        time.sleep(2.0)
+    vm.start()
 
 
 vm.on_access_change(_on_access_change)

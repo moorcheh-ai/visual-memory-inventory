@@ -142,14 +142,14 @@ class VisualMemory:
     def start(self) -> None:
         """Wait briefly for Moorcheh Edge containers, ensure stores exist, and start recognition."""
         if self._started:
-            return True
+            return
         self._started = True
 
         from moorcheh.visual_memory._runtime.access_app.license import is_installed, sync_existing_license, wait_for_edge
         from moorcheh.visual_memory._runtime.core.face_embedder import ensure_face_models
 
-        synced = sync_existing_license()
-        if not synced or not is_installed():
+        sync_existing_license()
+        if not is_installed():
             print("[visual_memory] Waiting for a Moorcheh Edge license.")
             self._started = False
             return
@@ -163,7 +163,6 @@ class VisualMemory:
         _ensure_edge_store(self.faces_url, self.face_store)
         _ensure_edge_store(self.objects_url, self.object_store)
         self._loop.start()
-        return True
 
     def stop(self) -> None:
         """Stop the background camera and recognition threads."""

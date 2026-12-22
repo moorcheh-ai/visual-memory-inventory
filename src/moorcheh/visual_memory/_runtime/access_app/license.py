@@ -98,18 +98,6 @@ def _write_in_place(path: Path, token: str) -> None:
         handle.write(token.strip() + "\n")
 
 
-def _sync_to_edge_service(token: str) -> bool:
-    from urllib.request import Request
-    endpoint = os.environ.get("MOORCHEH_LICENSE_SYNC_URL", "http://moorcheh-license-init:8099/cgi-bin/license")
-    request = Request(endpoint, data=token.encode("utf-8"), method="POST",
-                      headers={"Content-Type": "text/plain"})
-    try:
-        with urlopen(request, timeout=5) as response:
-            return 200 <= response.status < 300
-    except (URLError, OSError):
-        return False
-
-
 def save_license(token: str) -> dict[str, str | bool]:
     value = (token or "").strip()
     if not is_valid_token(value):
@@ -127,10 +115,6 @@ def save_license(token: str) -> dict[str, str | bool]:
     if not written:
         raise RuntimeError("Could not save the Moorcheh Edge license on this board.")
 
-    synced = _sync_to_edge_service(value)
-    if not synced:
-        return {"ok": False, "installed": True, "needs_rerun": True,
-                "error": "Could not sync the license to the Edge service. Check the service and save again."}
     restarted = restart_edge_containers()
     edge_ok = wait_for_edge(timeout_s=30.0)
     return {
@@ -155,7 +139,7 @@ def sync_existing_license() -> bool:
     path = host_license_path()
     if read_license(path) != token:
         _write_in_place(path, token)
-    return _sync_to_edge_service(token)
+    return True
 
 
 def _edge_healthy(url: str) -> bool:

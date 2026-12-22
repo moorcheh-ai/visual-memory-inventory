@@ -9,7 +9,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BRICK = ROOT / "src/moorcheh/visual_memory"
 DEMO = ROOT / "examples/visual_memory_demo"
-OUTPUT = ROOT / "dist/visual-memory-app-lab-test.zip"
+OUTPUT = ROOT / "dist/visual-memory-community-local-test.zip"
 
 
 def check_local_manifest(app: bytes, brick: bytes) -> None:
@@ -24,7 +24,7 @@ def check_local_manifest(app: bytes, brick: bytes) -> None:
 
 def preserve_baseline(source: Path) -> None:
     """Copy a working export byte for byte, without rewriting its license flow."""
-    output = OUTPUT.with_name("visual-memory-AppLab-brick-baseline.zip")
+    output = OUTPUT.with_name(source.stem + "-baseline.zip")
     with zipfile.ZipFile(source) as archive:
         names = archive.namelist()
         apps = [n for n in names if n.endswith("/app.yaml")]

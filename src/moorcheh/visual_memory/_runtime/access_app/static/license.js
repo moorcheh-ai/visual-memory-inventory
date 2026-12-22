@@ -42,8 +42,8 @@
       body.append("token", token);
       const res = await fetch("/api/license", { method: "POST", body });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || data.detail || "Could not save the license.");
+      if (!res.ok) {
+        throw new Error(data.detail || "Could not save the license.");
       }
       if (data.edge_ok) {
         show("License saved. Opening Visual Memory…", true);

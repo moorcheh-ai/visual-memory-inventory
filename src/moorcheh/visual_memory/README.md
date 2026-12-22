@@ -24,12 +24,13 @@ products, and Shelf Monitor to select and count an enrolled item.
 ## Python API
 
 Create `VisualMemory()`, register callbacks with `on_access_change` and
-`on_guidance`, and call `start()` after license activation. A successful
-start returns `True`. It returns a false value while activation or license
-synchronization is pending. Call `stop()` to stop recognition.
+`on_guidance`, and call `start()` after license activation. The demo waits
+for activation before starting recognition. Call `stop()` to stop recognition.
 Use `get_state()`, `latest_jpeg()`, `list_people()`, `list_items()`,
 `enroll_person()`, and `enroll_item()` to integrate with your app.
 
-The license synchronization endpoint is internal to the Compose network.
-Keep port 8099 private. Runtime data is stored under `/app` by default.
+The current Compose configuration uses the working app's file-based license
+sync and expects its data directory at
+`/home/arduino/ArduinoApps/visual-memory-inventory/data`. Verify this path
+on the board before use. Runtime data is stored under `/app` by default.
 See the repository's publishing guide for storage and deployment details.

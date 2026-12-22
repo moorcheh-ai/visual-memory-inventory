@@ -1,10 +1,8 @@
 """Local checks for the generated Community Brick. No board or token required."""
 import ast
-import os
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
 
 import yaml
 
@@ -36,16 +34,21 @@ class CommunityBrickTests(unittest.TestCase):
                         self.assertNotIn(item.name.split(".")[0], ("access_app", "core"))
         self.assertTrue((PKG / "_runtime/access_app/static/license.html").is_file())
 
-    def test_license_sync_uses_configured_endpoint(self):
-        from moorcheh.visual_memory._runtime.access_app import license as licensing
-        with patch.dict(os.environ, {"MOORCHEH_LICENSE_SYNC_URL": "http://example.invalid/license"}):
-            with patch.object(licensing, "urlopen") as open_url:
-                open_url.return_value.__enter__.return_value.status = 200
-                self.assertTrue(licensing._sync_to_edge_service("test-token-not-a-real-license"))
-                request = open_url.call_args.args[0]
-                self.assertEqual(request.full_url, "http://example.invalid/license")
-                self.assertEqual(request.get_method(), "POST")
-                self.assertEqual(request.data, b"test-token-not-a-real-license")
+    def test_license_functions_match_working_app(self):
+        def functions(path):
+            tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+            return {node.name: ast.dump(node) for node in tree.body if isinstance(node, ast.FunctionDef)}
+
+        original = functions(ROOT / "access_app/license.py")
+        packaged = functions(PKG / "_runtime/access_app/license.py")
+        for name in ("save_license", "sync_existing_license", "host_license_path", "license_paths"):
+            self.assertEqual(original[name], packaged[name])
+        self.assertNotIn("_sync_to_edge_service", packaged)
+
+    def test_license_uses_working_file_mounts(self):
+        compose = yaml.safe_load((PKG / "brick_compose.yaml").read_text(encoding="utf-8"))
+        mounts = compose["services"]["moorcheh-license-init"]["volumes"]
+        self.assertIn("/home/arduino/ArduinoApps/visual-memory-inventory/data:/appdata", mounts)
 
 
 if __name__ == "__main__":
