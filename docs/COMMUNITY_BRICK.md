@@ -54,7 +54,25 @@ Accept the contributor agreement when prompted. Arduino performs automated
 checks and a limited review. Keep the release ZIP unchanged and available.
 Once listed, users can install Visual Memory from App Lab's Bricks panel.
 
-## Complete application
+## Build a local App Lab test ZIP
+
+From the repository root, run
+
+```powershell
+python scripts/package_app_lab_test.py
+```
+
+Import `dist/visual-memory-app-lab-test.zip` through **Apps → Create New App →
+Import App → Import from Computer**. Keep the ZIP intact. This test package
+embeds the Brick in the app, so registry approval is unnecessary.
+Connect the VENTUNO Q and USB camera, then click **Run**. Open the URL printed
+in the Python console and complete Moorcheh Edge activation.
+
+The generated ZIP excludes runtime records and license tokens. It requires
+network access for dependencies and model downloads. The test package has
+not been verified on a physical board.
+
+## Complete application distribution
 
 For users who want the full UI, export the original working application from
 App Lab as a ZIP and attach it to a separate release. The registry ZIP is a
