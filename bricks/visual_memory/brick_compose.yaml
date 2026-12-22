@@ -1,14 +1,22 @@
 services:
   moorcheh-license-init:
     image: busybox:latest
+    user: "0:0"
     volumes:
       - /home/arduino/.moorcheh-edge:/license
-    command:
-      [
-        "sh",
-        "-c",
-        "mkdir -p /license && if [ ! -f /license/license.key ]; then echo UNLICENSED > /license/license.key; fi",
-      ]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /license
+        if [ -d /license/license.key ]; then
+          rm -rf /license/license.key
+        fi
+        if [ ! -f /license/license.key ]; then
+          printf 'UNLICENSED\n' > /license/license.key
+        fi
+        chmod 644 /license/license.key
 
   moorcheh-edge-faces:
     image: moorcheh/moorcheh-edge:latest
