@@ -1,74 +1,30 @@
 # Visual Memory
 
-Arduino App Lab brick for **Ventuno Q**. Visual Memory recognizes enrolled people and items from a USB camera, using two local **Moorcheh Edge** stores.
+Arduino App Lab app for **Ventuno Q**. It recognizes enrolled people and items from a USB camera.
 
-- Faces → Edge `faces` → check in / check out
-- Objects → Edge `objects` → shelf guidance and live count
-- Web UI on port `8501`
+## Start
 
-## App Lab layout
+1. Import this app in Arduino App Lab and open **Visual Memory**.
+2. Plug a USB camera into the board.
+3. Click **Run**.
+4. When the license window opens, get a free token from [https://moorcheh.ai/products/edge/license](https://moorcheh.ai/products/edge/license), paste it, and save.
+5. If Edge is still starting, click **Run** again.
+6. Open the app window, or `http://<board-ip>:8501/`.
 
-```text
-visual-memory-inventory/
-  app.yaml
-  python/main.py
-  python/requirements.txt
-  sketch/sketch.ino
-  sketch/sketch.yaml
-  bricks/visual_memory/
-  access_app/
-  core/
-  known_faces/          # local photos, not committed
-  known_objects/        # local photos, not committed
-  data/                 # local roster, catalog, logs, not committed
-  models/               # YuNet / SFace ONNX, not committed
-```
+The first start can take several minutes while App Lab installs packages, pulls Moorcheh Edge, and downloads face models.
 
-## Run in Arduino App Lab
+## Use
 
-1. Place the Moorcheh Edge license at `/home/arduino/.moorcheh-edge/license.key`.
-2. Download models: `bash ./scripts/download_models.sh` and put `yolov8n.pt` in the app root.
-3. Open this folder as an App Lab app and start it. App Lab installs brick requirements and starts the Edge containers from `brick_compose.yaml`.
-4. Open the UI on port `8501`.
+1. Open **Enroll**.
+2. Upload a roster JSON or CSV. Each row needs a name.
+3. Enroll a person with photos.
+4. Check in or check out.
+5. Enroll an item, then open **Shelf Monitor** and select that item to count.
 
-The brick starts the camera loop and the web UI together. The sketch sets the built-in LED from access grant / deny.
+Roster, catalog, photos, and logs stay on the board in `data/`, `known_faces/`, and `known_objects/`.
 
-## Local data
+## If something fails
 
-GitHub does not store roster, inspections, catalog, photos, or logs. Those stay on the board:
-
-| Path | What it holds |
-|------|----------------|
-| `data/roster.json` | Uploaded shift roster |
-| `data/inspections.json` | Uploaded inspection records |
-| `data/catalog.json` | Uploaded item catalog |
-| `known_faces/` | Enrolled face photos |
-| `known_objects/` | Enrolled item photos |
-
-Upload roster, inspections, or catalog from the Enroll page, or:
-
-```bash
-python scripts/load_records.py roster shifts.csv
-python scripts/load_records.py inspections inspections.json
-python scripts/load_records.py catalog catalog.json
-```
-
-Then enroll faces and items. Check-in uses only the uploaded roster.
-
-## Local debug without App Lab
-
-```bash
-bash ./start_faces_edge.sh
-bash ./start_objects_edge.sh
-bash ./start.sh
-```
-
-Do not run those Edge scripts and App Lab together. Both use ports `8083` and `8081`.
-
-## Ports
-
-| Port | Service |
-|------|---------|
-| 8083 | Faces Edge |
-| 8081 | Objects Edge |
-| 8501 | Visual Memory UI |
+- License window: paste the full token, then Run again if asked.
+- Camera: confirm the USB webcam is connected to the board.
+- Edge: wait for the first image pull to finish, then Run again.

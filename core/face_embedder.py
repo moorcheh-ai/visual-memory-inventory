@@ -11,6 +11,29 @@ ROOT = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT / "models"
 YUNET_PATH = MODELS_DIR / "face_detection_yunet_2023mar.onnx"
 SFACE_PATH = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
+YUNET_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    "face_detection_yunet/face_detection_yunet_2023mar.onnx"
+)
+SFACE_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    "face_recognition_sface/face_recognition_sface_2021dec.onnx"
+)
+
+
+def ensure_face_models() -> None:
+    """Download YuNet and SFace if they are not already in models/."""
+    from urllib.request import urlretrieve
+
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    for path, url in ((YUNET_PATH, YUNET_URL), (SFACE_PATH, SFACE_URL)):
+        if path.is_file() and path.stat().st_size > 0:
+            continue
+        print(f"[models] Downloading {path.name} ...")
+        tmp = path.with_suffix(path.suffix + ".part")
+        urlretrieve(url, tmp)
+        tmp.replace(path)
+        print(f"[models] Saved {path.name}")
 
 
 class FaceEmbedder:
@@ -24,6 +47,8 @@ class FaceEmbedder:
     ):
         yunet_path = Path(yunet_path)
         sface_path = Path(sface_path)
+        if yunet_path == YUNET_PATH or sface_path == SFACE_PATH:
+            ensure_face_models()
         if not yunet_path.is_file():
             raise FileNotFoundError(f"YuNet model missing: {yunet_path}")
         if not sface_path.is_file():
