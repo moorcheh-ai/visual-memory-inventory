@@ -215,9 +215,30 @@ class VisualMemory:
         """List enrolled shelf items."""
         return list_known_items()
 
-    def enroll_person(self, name: str, files: list[tuple[str, bytes]]) -> dict[str, Any]:
-        """Enroll face photos for a person into Moorcheh Edge."""
-        return enroll_person_images(name, files)
+    def enroll_person(
+        self,
+        name: str,
+        files: list[tuple[str, bytes]],
+        role: str = "",
+        department: str = "",
+        shift_end: str = "",
+        next_person: str = "",
+        can_override: bool = False,
+    ) -> dict[str, Any]:
+        """Enroll face photos and write the person's roster fields."""
+        from access_app.records import upsert_roster_entry
+
+        result = enroll_person_images(name, files)
+        if result.get("enrolled"):
+            result["roster"] = upsert_roster_entry(
+                result["name"],
+                role=role,
+                department=department,
+                shift_end=shift_end,
+                next_person=next_person,
+                can_override=can_override,
+            )
+        return result
 
     def enroll_item(
         self,
@@ -225,9 +246,20 @@ class VisualMemory:
         shelf: str,
         files: list[tuple[str, bytes]],
         description: str = "",
+        sku: str = "",
+        count: str = "",
+        restock: str = "",
     ) -> dict[str, Any]:
         """Enroll product photos into Moorcheh Edge and update retail_catalog.json."""
-        return enroll_item_images(name, shelf, files, description=description)
+        return enroll_item_images(
+            name,
+            shelf,
+            files,
+            description=description,
+            sku=sku,
+            count=count,
+            restock=restock,
+        )
 
 
 __all__ = ["VisualMemory", "AccessState"]
