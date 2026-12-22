@@ -3,7 +3,7 @@ setuptools<81
 opencv-python
 numpy
 pillow
-moorcheh-edge
+moorcheh-edge==0.2.4
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 python-multipart>=0.0.9
