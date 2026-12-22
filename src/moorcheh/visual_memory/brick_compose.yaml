@@ -1,0 +1,117 @@
+services:
+  moorcheh-license-init:
+    image: busybox:latest@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+    user: "0:0"
+    restart: unless-stopped
+    volumes:
+      - /home/arduino/.moorcheh-edge:/license
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /license/license.key && test -x /www/cgi-bin/license"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        #!/bin/sh
+        set -eu
+        mkdir -p /license /www/cgi-bin
+        if [ -d /license/license.key ]; then
+          echo "License path is a directory; move it aside before starting." >&2
+          exit 1
+        fi
+        if [ ! -f /license/license.key ]; then
+          printf 'UNLICENSED\n' > /license/license.key
+        fi
+        chmod 644 /license/license.key
+        cat > /www/cgi-bin/license <<'CGI'
+        #!/bin/sh
+        reply() {
+          printf 'Status: %s\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\n\r\n' "$$1"
+        }
+        if [ "$$REQUEST_METHOD" != POST ]; then
+          reply '405 Method Not Allowed'
+          exit 0
+        fi
+        case "$$CONTENT_LENGTH" in
+          ''|*[!0-9]*) reply '400 Bad Request'; exit 0 ;;
+        esac
+        if [ "$$CONTENT_LENGTH" -lt 20 ] || [ "$$CONTENT_LENGTH" -gt 16384 ]; then
+          reply '400 Bad Request'
+          exit 0
+        fi
+        token=$$(dd bs=1 count="$$CONTENT_LENGTH" 2>/dev/null)
+        if [ "$$token" = UNLICENSED ] || [ "$$(printf '%s' "$$token" | wc -c)" -lt 20 ]; then
+          reply '400 Bad Request'
+          exit 0
+        fi
+        # Write in place so the Edge containers retain their bind-mounted file.
+        if ! printf '%s\n' "$$token" > /license/license.key; then
+          reply '500 Internal Server Error'
+          exit 0
+        fi
+        reply '200 OK'
+        CGI
+        chmod 755 /www/cgi-bin/license
+        exec httpd -f -p 8099 -h /www
+
+  moorcheh-edge-faces:
+    image: moorcheh/moorcheh-edge:latest@sha256:41d418878cfa76015f8954f08850f73de63658fd285a9744c37105a9b2d9ef6e
+    restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_healthy
+    volumes:
+      - moorcheh-faces-data:/app/data
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
+    entrypoint:
+      - /usr/bin/bash
+      - -c
+    command:
+      - |
+        while true; do
+          if [ -r /app/license.key ]; then
+            token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)
+            if [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ]; then
+              case "$$token" in
+                ????????????????????) break ;;
+                ????????????????????*) break ;;
+              esac
+            fi
+          fi
+          /usr/bin/sleep 1
+        done
+        exec /app/moorcheh-edge
+
+  moorcheh-edge-objects:
+    image: moorcheh/moorcheh-edge:latest@sha256:41d418878cfa76015f8954f08850f73de63658fd285a9744c37105a9b2d9ef6e
+    restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_healthy
+    volumes:
+      - moorcheh-objects-data:/app/data
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
+    entrypoint:
+      - /usr/bin/bash
+      - -c
+    command:
+      - |
+        while true; do
+          if [ -r /app/license.key ]; then
+            token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)
+            if [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ]; then
+              case "$$token" in
+                ????????????????????) break ;;
+                ????????????????????*) break ;;
+              esac
+            fi
+          fi
+          /usr/bin/sleep 1
+        done
+        exec /app/moorcheh-edge
+
+volumes:
+  moorcheh-faces-data:
+  moorcheh-objects-data:

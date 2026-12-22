@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visual Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="/static/brand/moorcheh-logo.png" type="image/png" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <img class="brand-logo" src="/static/brand/moorcheh-logo.png" alt="Moorcheh" width="48" height="48" />
+        <div>
+          <p class="brand-name">Moorcheh</p>
+          <h1>Visual Memory</h1>
+          <p class="sub">Live recognition · product card</p>
+        </div>
+      </div>
+      <div class="meta" id="meta">
+        <span id="edgePill" class="pill">Edge…</span>
+        <span id="camPill" class="pill">Camera…</span>
+        <a class="pill" href="/">Check in</a>
+        <a class="pill" href="/shelf">Shelf Monitor</a>
+        <button type="button" id="openEnroll" class="ghost">Enroll window ↗</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel live">
+        <div class="panel-head">
+          <h2>Live view</h2>
+          <p>Known face grants access. Hold an enrolled item in view to identify it.</p>
+        </div>
+        <div class="viewport">
+          <img id="stream" src="/api/stream" alt="Live camera" />
+          <div id="gateOverlay" class="gate-overlay waiting" aria-live="polite">
+            <div id="banner" class="banner waiting">WAITING</div>
+          </div>
+        </div>
+        <div class="status-row">
+          <div>
+            <div class="label">Decision</div>
+            <div id="decision" class="decision">-</div>
+          </div>
+          <div>
+            <div class="label">Identity</div>
+            <div id="identity" class="mono">Unknown</div>
+          </div>
+          <div>
+            <div class="label">Score</div>
+            <div id="score" class="mono">-</div>
+          </div>
+        </div>
+        <p id="message" class="message">Starting camera…</p>
+      </section>
+
+      <div class="right-stack">
+      <section class="panel product">
+        <div class="panel-head">
+          <h2>Identified item</h2>
+          <p>Appears when an enrolled item is in view. Stays a short time after it leaves.</p>
+        </div>
+        <div id="productEmpty" class="product-empty">No enrolled item in view yet.</div>
+        <div id="productCard" class="product-card" hidden>
+          <img id="productPhoto" class="product-photo" alt="Item in view" />
+          <h3 id="productName">—</h3>
+          <dl class="product-facts">
+            <dt>SKU</dt><dd id="productSku">—</dd>
+            <dt>Shelf</dt><dd id="productShelf">—</dd>
+            <dt>Expected count</dt><dd id="productCount">—</dd>
+            <dt>Restock</dt><dd id="productRestock">—</dd>
+            <dt>Description</dt><dd id="productDesc">—</dd>
+            <dt>Last seen</dt><dd id="productSeen">—</dd>
+          </dl>
+          <p class="product-note">Expected count is the number entered at enrollment, not a live stock count.</p>
+        </div>
+      </section>
+
+      <section class="panel assistant">
+        <div class="panel-head">
+          <h2>Ask Visual Memory</h2>
+          <p>Face must be recognized. Answers use uploaded shift records. Press Ask, then speak.</p>
+        </div>
+        <div class="assistant-actions">
+          <button type="button" id="askBtn">Ask</button>
+          <button type="button" id="confirmBtn" class="ghost" disabled>Confirm override</button>
+        </div>
+        <div class="label">Status</div>
+        <p id="assistantState" class="mono">idle</p>
+        <div class="label">You asked</div>
+        <p id="assistantTranscript" class="assistant-text">—</p>
+        <div class="label">Answer</div>
+        <p id="assistantAnswer" class="assistant-text">—</p>
+        <p id="assistantMsg" class="product-note"></p>
+      </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

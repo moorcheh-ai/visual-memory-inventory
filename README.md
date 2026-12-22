@@ -1,5 +1,9 @@
 # Visual Memory
 
+For the standalone Arduino Community Brick, see
+[Community Brick publishing and development](docs/COMMUNITY_BRICK.md).
+The original App Lab application remains available from this repository root.
+
 Arduino App Lab app for **Ventuno Q**. It recognizes enrolled people and items from a USB camera.
 
 ## Start

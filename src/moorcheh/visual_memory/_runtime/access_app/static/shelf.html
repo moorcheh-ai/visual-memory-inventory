@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shelf Monitor - Visual Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="/static/brand/moorcheh-logo.png" type="image/png" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <img class="brand-logo" src="/static/brand/moorcheh-logo.png" alt="Moorcheh" width="48" height="48" />
+        <div>
+          <p class="brand-name">Moorcheh</p>
+          <h1>Shelf Monitor</h1>
+          <p class="sub">Camera count · add and remove history</p>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="edgePill" class="pill">Edge…</span>
+        <span id="camPill" class="pill">Camera…</span>
+        <a class="pill" href="/">← Check in</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel live">
+        <div class="panel-head">
+          <h2>Shelf camera</h2>
+          <p>Add or remove <strong id="itemLabel">items</strong> in view. The count updates after the shelf holds steady for a few seconds.</p>
+        </div>
+        <label>
+          Item to count
+          <select id="itemSelect"></select>
+        </label>
+        <div class="viewport">
+          <img id="stream" src="/api/stream?view=stock" alt="Shelf camera" />
+        </div>
+        <div class="status-row">
+          <div>
+            <div class="label">Counted now</div>
+            <div id="count" class="decision">-</div>
+          </div>
+          <div>
+            <div class="label">Seeing in last scan</div>
+            <div id="seeing" class="mono">-</div>
+          </div>
+          <div>
+            <div class="label">Scan every</div>
+            <div id="scanEvery" class="mono">-</div>
+          </div>
+        </div>
+        <p id="alertLine" class="message"></p>
+      </section>
+
+      <div class="right-stack">
+        <section class="panel assistant">
+          <div class="panel-head">
+            <h2>Ask</h2>
+            <p>Press Ask, then say a question about the counted item, like "How many <span id="itemAsk">items</span> are there?" Anything else is ignored.</p>
+          </div>
+          <div class="assistant-actions">
+            <button type="button" id="askBtn">Ask</button>
+            <button type="button" id="sayBtn" class="ghost small">Count without mic</button>
+          </div>
+          <div class="label">Status</div>
+          <p id="askState" class="mono">idle</p>
+          <div class="label">You said</div>
+          <p id="heard" class="assistant-text">-</p>
+          <div class="label">Answer</div>
+          <p id="answer" class="assistant-text">-</p>
+          <p id="askMsg" class="product-note"></p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Shelf history</h2>
+            <p>Every change is logged.</p>
+          </div>
+          <ul id="events" class="people"></ul>
+          <button type="button" id="clearBtn" class="ghost small">Clear history</button>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/shelf.js"></script>
+</body>
+</html>
