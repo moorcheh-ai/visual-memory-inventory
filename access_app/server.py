@@ -29,6 +29,17 @@ loop = RecognitionLoop()
 assistant = Assistant(loop.voice)
 attendance = Attendance(loop.voice)
 stock_ask_flow = StockAsk(loop.voice, loop.stock)
+_external_loop = False
+
+
+def attach_loop(external_loop: RecognitionLoop) -> None:
+    """Share an externally managed RecognitionLoop (e.g. from the App Lab Brick)."""
+    global loop, assistant, attendance, stock_ask_flow, _external_loop
+    loop = external_loop
+    assistant = Assistant(loop.voice)
+    attendance = Attendance(loop.voice)
+    stock_ask_flow = StockAsk(loop.voice, loop.stock)
+    _external_loop = True
 
 
 def _current_identity() -> str | None:
@@ -52,9 +63,11 @@ def _edge_reachable() -> bool:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    loop.start()
+    if not _external_loop:
+        loop.start()
     yield
-    loop.stop()
+    if not _external_loop:
+        loop.stop()
 
 
 app = FastAPI(title="Visual Memory", lifespan=lifespan)
