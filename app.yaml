@@ -1,0 +1,17 @@
+# app.yaml: Arduino App Lab configuration for Visual Memory
+name: Visual Memory
+description: On-device face access, shelf recognition, and shift check-in with Moorcheh Edge.
+icon: 👁️
+ports: []
+bricks:
+  - visual_memory:
+      variables:
+        MOORCHEH_LICENSE_PATH: "/app/data/.moorcheh-edge-license"
+        MOORCHEH_BASE_URL: "http://moorcheh-edge-faces:8080"
+        MOORCHEH_OBJECTS_URL: "http://moorcheh-edge-objects:8080"
+        MOORCHEH_FACE_STORE: "faces"
+        MOORCHEH_OBJECT_STORE: "objects"
+        CAMERA_INDEX: "0"
+        FACE_MATCH_THRESHOLD: "0.28"
+        OBJECT_MATCH_THRESHOLD: "0.30"
+        GUIDANCE_MODE: "template"

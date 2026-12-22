@@ -1,0 +1,117 @@
+services:
+  moorcheh-license-init:
+    image: busybox:latest
+    user: "0:0"
+    volumes:
+      - /home/arduino/.moorcheh-edge:/license
+      - /home/arduino/ArduinoApps/visual-memory-inventory/data:/appdata
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /license/license.key && test -f /appdata/.moorcheh-edge-license"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+      start_period: 1s
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /license /appdata
+        if [ -d /license/license.key ]; then
+          rm -rf /license/license.key
+        fi
+        if [ ! -f /license/license.key ]; then
+          printf 'UNLICENSED\n' > /license/license.key
+        fi
+        chmod 644 /license/license.key
+
+        valid_license() {
+          file="$$1"
+          [ -f "$$file" ] || return 1
+          token=$$(tr -d ' \t\r\n' < "$$file")
+          [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ] || return 1
+          case "$$token" in
+            ????????????????????) return 0 ;;
+            ????????????????????*) return 0 ;;
+          esac
+          return 1
+        }
+
+        if valid_license /license/license.key && ! valid_license /appdata/.moorcheh-edge-license; then
+          cat /license/license.key > /appdata/.moorcheh-edge-license
+          chmod 666 /appdata/.moorcheh-edge-license
+        fi
+        if [ ! -f /appdata/.moorcheh-edge-license ]; then
+          printf 'UNLICENSED\n' > /appdata/.moorcheh-edge-license
+          chmod 666 /appdata/.moorcheh-edge-license
+        fi
+
+        while true; do
+          if valid_license /appdata/.moorcheh-edge-license; then
+            if ! cmp -s /appdata/.moorcheh-edge-license /license/license.key; then
+              cat /appdata/.moorcheh-edge-license > /license/license.key
+              chmod 644 /license/license.key
+            fi
+          fi
+          sleep 1
+        done
+
+  moorcheh-edge-faces:
+    image: moorcheh/moorcheh-edge:latest
+    restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_healthy
+    volumes:
+      - moorcheh-faces-data:/app/data
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
+    entrypoint:
+      - /usr/bin/bash
+      - -c
+    command:
+      - |
+        while true; do
+          if [ -r /app/license.key ]; then
+            token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)
+            if [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ]; then
+              case "$$token" in
+                ????????????????????) break ;;
+                ????????????????????*) break ;;
+              esac
+            fi
+          fi
+          /usr/bin/sleep 1
+        done
+        exec /app/moorcheh-edge
+
+  moorcheh-edge-objects:
+    image: moorcheh/moorcheh-edge:latest
+    restart: unless-stopped
+    depends_on:
+      moorcheh-license-init:
+        condition: service_healthy
+    volumes:
+      - moorcheh-objects-data:/app/data
+      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
+    entrypoint:
+      - /usr/bin/bash
+      - -c
+    command:
+      - |
+        while true; do
+          if [ -r /app/license.key ]; then
+            token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)
+            if [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ]; then
+              case "$$token" in
+                ????????????????????) break ;;
+                ????????????????????*) break ;;
+              esac
+            fi
+          fi
+          /usr/bin/sleep 1
+        done
+        exec /app/moorcheh-edge
+
+volumes:
+  moorcheh-faces-data:
+  moorcheh-objects-data:

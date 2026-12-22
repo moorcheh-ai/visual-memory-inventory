@@ -51,7 +51,7 @@
           </label>
           <label>
             Next person (optional)
-            <input id="personNext" name="next_person" type="text" placeholder="e.g. Tara Khani" maxlength="64" autocomplete="off" />
+            <input id="personNext" name="next_person" type="text" placeholder="e.g. next shift name" maxlength="64" autocomplete="off" />
           </label>
           <label class="drop" id="dropZone">
             <input id="photoInput" name="photos" type="file" accept="image/*" multiple required />
@@ -98,7 +98,7 @@
           </label>
           <label>
             Restock note (optional)
-            <input id="itemRestock" name="restock" type="text" placeholder="e.g. Batch 409 arrives tomorrow 08:00 Dock 4" maxlength="120" autocomplete="off" />
+            <input id="itemRestock" name="restock" type="text" placeholder="optional restock note" maxlength="120" autocomplete="off" />
           </label>
           <label class="drop" id="itemDrop">
             <input id="itemPhotos" name="photos" type="file" accept="image/*" multiple required />
@@ -115,6 +115,37 @@
         <ul id="itemList" class="people"></ul>
       </section>
     </main>
+
+    <section class="panel onboard">
+      <div class="panel-head">
+        <h2>Upload roster and records</h2>
+        <p>JSON or CSV. Roster rows need a name. Inspection rows need aisle and inspector.</p>
+      </div>
+      <form id="rosterUploadForm">
+        <label>
+          Roster / shifts
+          <input id="rosterFile" name="file" type="file" accept=".json,.csv,application/json,text/csv" required />
+        </label>
+        <button type="submit">Upload roster</button>
+        <p id="rosterUploadMsg" class="enroll-msg" hidden></p>
+      </form>
+      <form id="inspectionsUploadForm">
+        <label>
+          Inspection records
+          <input id="inspectionsFile" name="file" type="file" accept=".json,.csv,application/json,text/csv" required />
+        </label>
+        <button type="submit">Upload inspections</button>
+        <p id="inspectionsUploadMsg" class="enroll-msg" hidden></p>
+      </form>
+      <form id="catalogUploadForm">
+        <label>
+          Item catalog
+          <input id="catalogFile" name="file" type="file" accept=".json,.csv,application/json,text/csv" required />
+        </label>
+        <button type="submit">Upload catalog</button>
+        <p id="catalogUploadMsg" class="enroll-msg" hidden></p>
+      </form>
+    </section>
   </div>
   <script src="/static/enroll.js"></script>
 </body>

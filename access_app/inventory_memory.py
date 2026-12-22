@@ -18,8 +18,8 @@ import numpy as np
 from core.retail_guide import load_catalog
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYFRAME_DIR = ROOT / "inventory_keyframes"
-STATE_PATH = ROOT / "inventory_memory.json"
+KEYFRAME_DIR = ROOT / "data" / "inventory_keyframes"
+STATE_PATH = ROOT / "data" / "inventory_memory.json"
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 # Item must be seen this long before a later absence can alert.
@@ -91,6 +91,7 @@ class InventoryMemory:
             }
 
     def _save(self) -> None:
+        STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
         STATE_PATH.write_text(
             json.dumps({"last_seen": self._last_seen}, indent=2) + "\n",
             encoding="utf-8",

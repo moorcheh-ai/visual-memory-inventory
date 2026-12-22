@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KNOWN_FACES_DIR = ROOT / "known_faces"
 KNOWN_OBJECTS_DIR = ROOT / "known_objects"
+DATA_DIR = ROOT / "data"
 
 BASE_URL = os.environ.get("MOORCHEH_BASE_URL", "http://localhost:8083").rstrip("/")
 OBJECTS_URL = os.environ.get("MOORCHEH_OBJECTS_URL", "http://localhost:8081").rstrip("/")
@@ -64,8 +65,8 @@ ACTUATE_MODE = (os.environ.get("ACTUATE_MODE") or "log").strip().lower()
 # Set AUTO_SPEAK=1 to bring back the old spoken product line and missing-item alert.
 AUTO_SPEAK = (os.environ.get("AUTO_SPEAK") or "0").strip() == "1"
 
-# Counted stock item (enrolled object name).
-STOCK_ITEM = (os.environ.get("STOCK_ITEM") or "Juice bottle").strip() or "Juice bottle"
+# Counted stock item (enrolled object name). Empty until one is selected or set.
+STOCK_ITEM = (os.environ.get("STOCK_ITEM") or "").strip()
 # The count comes from the last STOCK_SCANS object scans (not video frames). It is the
 # STOCK_PERCENTILE point of the sorted readings (0.75 forgives missed detections) and must
 # stay the same for STOCK_HOLD_SCANS scans in a row before it is logged.
@@ -79,13 +80,10 @@ STOCK_GHOST_SCANS = int(os.environ.get("STOCK_GHOST_SCANS", "1"))
 STOCK_SCANS = int(os.environ.get("STOCK_SCANS", "5"))
 STOCK_PERCENTILE = float(os.environ.get("STOCK_PERCENTILE", "0.75"))
 STOCK_HOLD_SCANS = int(os.environ.get("STOCK_HOLD_SCANS", "2"))
-# When the juice count goes DOWN, say "Count dropped from X to Y." plus this restock note,
-# without anyone pressing Ask. The note can also come from the item's catalog "restock" field.
+# When the counted-item count goes DOWN, say "Count dropped from X to Y." plus the
+# item's catalog restock note, if that item has one.
 STOCK_DROP_SPEAK = (os.environ.get("STOCK_DROP_SPEAK") or "1").strip() == "1"
-STOCK_RESTOCK_NOTE = (
-    os.environ.get("STOCK_RESTOCK_NOTE")
-    or "Restock batch #409 arrives tomorrow at 08:00 AM via Dock 4."
-).strip()
+STOCK_RESTOCK_NOTE = (os.environ.get("STOCK_RESTOCK_NOTE") or "").strip()
 # Seconds of microphone recording when someone presses Ask on the shelf page.
 STOCK_RECORD_S = int(os.environ.get("STOCK_RECORD_S", "4"))
 STOCK_MAX = int(os.environ.get("STOCK_MAX", "12"))

@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import json
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,6 +31,17 @@ loop = RecognitionLoop()
 assistant = Assistant(loop.voice)
 attendance = Attendance(loop.voice)
 stock_ask_flow = StockAsk(loop.voice, loop.stock)
+_external_loop = False
+
+
+def attach_loop(external_loop: RecognitionLoop) -> None:
+    """Share an externally managed RecognitionLoop (e.g. from the App Lab Brick)."""
+    global loop, assistant, attendance, stock_ask_flow, _external_loop
+    loop = external_loop
+    assistant = Assistant(loop.voice)
+    attendance = Attendance(loop.voice)
+    stock_ask_flow = StockAsk(loop.voice, loop.stock)
+    _external_loop = True
 
 
 def _current_identity() -> str | None:
@@ -52,35 +65,73 @@ def _edge_reachable() -> bool:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    loop.start()
+    if not _external_loop:
+        loop.start()
     yield
-    loop.stop()
+    if not _external_loop:
+        loop.stop()
 
 
 app = FastAPI(title="Visual Memory", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+def _license_page() -> HTMLResponse:
+    return HTMLResponse((STATIC_DIR / "license.html").read_text(encoding="utf-8"))
+
+
+def _licensed_page(filename: str) -> HTMLResponse:
+    from access_app.license import is_installed
+
+    if not is_installed():
+        return _license_page()
+    return HTMLResponse((STATIC_DIR / filename).read_text(encoding="utf-8"))
+
+
+@app.get("/license", response_class=HTMLResponse)
+def license_page() -> HTMLResponse:
+    return _license_page()
+
+
+@app.get("/api/license")
+def license_status() -> dict:
+    from access_app.license import status as license_status_payload
+
+    return license_status_payload()
+
+
+@app.post("/api/license")
+def license_save(token: str = Form(...)) -> dict:
+    from access_app.license import save_license
+
+    try:
+        return save_license(token)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.get("/", response_class=HTMLResponse)
 @app.get("/checkin", response_class=HTMLResponse)
 def checkin_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "checkin.html").read_text(encoding="utf-8"))
+    return _licensed_page("checkin.html")
 
 
 @app.get("/shelf", response_class=HTMLResponse)
 def shelf_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "shelf.html").read_text(encoding="utf-8"))
+    return _licensed_page("shelf.html")
 
 
 @app.get("/legacy", response_class=HTMLResponse)
 def legacy_page() -> HTMLResponse:
     """The original single-screen demo. Not linked from the two main pages."""
-    return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+    return _licensed_page("index.html")
 
 
 @app.get("/enroll", response_class=HTMLResponse)
 def enroll_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "enroll.html").read_text(encoding="utf-8"))
+    return _licensed_page("enroll.html")
 
 
 @app.get("/api/health")
@@ -248,7 +299,7 @@ def stock_items() -> dict:
 
     names = [item["name"] for item in list_known_items()]
     current = get_stock_item()
-    if current not in names:
+    if current and current not in names:
         names.insert(0, current)
     return {"current": current, "items": names}
 
@@ -326,6 +377,62 @@ def inventory_keyframe(name: str) -> FileResponse:
     if KEYFRAME_DIR.resolve() not in path.parents or not path.is_file():
         raise HTTPException(status_code=404, detail="No keyframe yet")
     return FileResponse(path, media_type="image/jpeg")
+
+
+@app.get("/api/records/roster")
+def records_roster() -> dict:
+    from access_app.records import load_roster
+
+    return {"roster": load_roster()}
+
+
+@app.post("/api/records/roster")
+async def records_roster_upload(file: UploadFile = File(...)) -> dict:
+    from access_app.records import import_roster_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload a roster JSON or CSV file")
+    try:
+        roster = import_roster_bytes(raw, file.filename or "roster.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(roster), "roster": roster}
+
+
+@app.get("/api/records/inspections")
+def records_inspections() -> dict:
+    from access_app.records import load_inspections
+
+    return {"inspections": load_inspections()}
+
+
+@app.post("/api/records/inspections")
+async def records_inspections_upload(file: UploadFile = File(...)) -> dict:
+    from access_app.records import import_inspections_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload an inspections JSON or CSV file")
+    try:
+        inspections = import_inspections_bytes(raw, file.filename or "inspections.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(inspections), "inspections": inspections}
+
+
+@app.post("/api/records/catalog")
+async def records_catalog_upload(file: UploadFile = File(...)) -> dict:
+    from core.retail_guide import import_catalog_bytes
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Upload a catalog JSON or CSV file")
+    try:
+        catalog = import_catalog_bytes(raw, file.filename or "catalog.json")
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "count": len(catalog), "catalog": catalog}
 
 
 @app.get("/api/objects")

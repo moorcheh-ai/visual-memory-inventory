@@ -3,7 +3,7 @@
 An enrolled object can name its shelf in either place:
 
 - known_objects/<Name>/shelf.txt  (first line is the shelf)
-- retail_catalog.json             (overrides the text file)
+- data/catalog.json               (overrides the text file)
 
 Voice prefers a standalone Piper binary when PIPER_MODEL is set, then espeak on
 Linux, or Windows SAPI. This path does not use Moorcheh voice tooling. Set
@@ -21,9 +21,10 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-CATALOG_PATH = ROOT / "retail_catalog.json"
+CATALOG_PATH = ROOT / "data" / "catalog.json"
 OBJECTS_ROOT = ROOT / "known_objects"
 
 
@@ -91,8 +92,39 @@ def _load_folder_catalog() -> dict[str, dict[str, str]]:
     return catalog
 
 
+def save_catalog(raw: dict[str, Any] | list[Any]) -> dict[str, dict[str, str]]:
+    """Replace data/catalog.json from an uploaded catalog document."""
+    if isinstance(raw, list):
+        data: dict[str, Any] = {}
+        for item in raw:
+            if not isinstance(item, dict) or not str(item.get("name") or "").strip():
+                raise ValueError("Each catalog row needs a name")
+            data[str(item["name"]).strip()] = item
+        raw = data
+    if not isinstance(raw, dict):
+        raise ValueError("Catalog upload must be a JSON object or array")
+    CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CATALOG_PATH.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return load_catalog()
+
+
+def import_catalog_bytes(raw: bytes, filename: str) -> dict[str, dict[str, str]]:
+    text = raw.decode("utf-8-sig")
+    name = (filename or "").lower()
+    if name.endswith(".csv"):
+        import csv
+        import io
+
+        rows = list(csv.DictReader(io.StringIO(text)))
+        return save_catalog(rows)
+    data = json.loads(text)
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
+        data = data["items"]
+    return save_catalog(data)
+
+
 def load_catalog() -> dict[str, dict[str, str]]:
-    """Folder notes first, then retail_catalog.json overrides."""
+    """Folder notes first, then data/catalog.json overrides."""
     catalog = _load_folder_catalog()
     catalog.update(_load_json_catalog())
     return catalog
@@ -143,6 +175,7 @@ def save_catalog_entry(
     if restock:
         entry["restock"] = restock
     data[say] = entry
+    CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     CATALOG_PATH.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 

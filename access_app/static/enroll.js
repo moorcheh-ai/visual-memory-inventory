@@ -237,6 +237,49 @@
     renderItems(data.items || []);
   }
 
+  async function uploadRecord(formId, inputId, msgId, url, okText) {
+    const form = document.getElementById(formId);
+    const input = document.getElementById(inputId);
+    const msg = document.getElementById(msgId);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.hidden = true;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file, file.name);
+      try {
+        const res = await fetch(url, { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail =
+            typeof data.detail === "string"
+              ? data.detail
+              : data.detail?.message || JSON.stringify(data.detail || data);
+          throw new Error(detail || `HTTP ${res.status}`);
+        }
+        msg.hidden = false;
+        msg.className = "enroll-msg ok";
+        msg.textContent = `${okText} (${data.count || 0}).`;
+        form.reset();
+      } catch (err) {
+        msg.hidden = false;
+        msg.className = "enroll-msg err";
+        msg.textContent = err.message || String(err);
+      }
+    });
+  }
+
+  uploadRecord("rosterUploadForm", "rosterFile", "rosterUploadMsg", "/api/records/roster", "Roster loaded");
+  uploadRecord(
+    "inspectionsUploadForm",
+    "inspectionsFile",
+    "inspectionsUploadMsg",
+    "/api/records/inspections",
+    "Inspections loaded"
+  );
+  uploadRecord("catalogUploadForm", "catalogFile", "catalogUploadMsg", "/api/records/catalog", "Catalog loaded");
+
   loadFaces().catch(() => {});
   loadItems().catch(() => {});
 })();

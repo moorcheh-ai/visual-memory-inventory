@@ -8,7 +8,7 @@ __pycache__/
 .env.*
 !.env.example
 
-# Large / local model weights (download via scripts/download_models.*)
+# Large / local model weights (downloaded on first start)
 models/*.onnx
 !models/.gitkeep
 
@@ -20,19 +20,18 @@ known_faces/**
 known_objects/**
 !known_objects/.gitkeep
 
-# Live inventory recall (keyframes of last-seen items)
-inventory_keyframes/
-inventory_memory.json
-override_log.jsonl
-
+# Runtime records, catalog, logs, and inventory state stay local
+data/**
+!data/.gitkeep
 
 # Local Edge / cache
 *.npz
 *.pt
 *.tflite
-data/
 .moorcheh-edge/
+license.key
+bricks/visual_memory/license.key
+data/license.key
 
 .wsl-export
-attendance_log.jsonl
 demo_faces/

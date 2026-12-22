@@ -1,10 +1,10 @@
-"""Live juice count with an add/remove history.
+"""Live count of the selected enrolled item, with an add/remove history.
 
-The camera loop feeds ONE reading per object scan into `JuiceStock.observe`
+The camera loop feeds ONE reading per object scan into `StockCounter.observe`
 (not one per video frame). The shown count is taken from the last STOCK_SCANS scans:
 the upper part of those readings (detectors miss bottles far more often than they
 invent them), and it must hold for STOCK_HOLD_SCANS scans in a row before it is logged.
-Every real change is appended to stock_log.jsonl and shown in the UI.
+Every real change is appended to data/stock_log.jsonl and shown in the UI.
 """
 
 from __future__ import annotations
@@ -25,10 +25,12 @@ from access_app.config import (
 from access_app.stock_item import GENERIC_WORDS, get_stock_item, item_words, plural, stem
 
 ROOT = Path(__file__).resolve().parent.parent
-STOCK_LOG = ROOT / "stock_log.jsonl"
+STOCK_LOG = ROOT / "data" / "stock_log.jsonl"
 MAX_EVENTS = 50
 def count_phrase(count: int) -> str:
     noun = get_stock_item().lower()
+    if not noun:
+        return "Select an enrolled item to count."
     if count == 0:
         return f"There are no {plural(noun)} on the shelf."
     if count == 1:
@@ -37,11 +39,14 @@ def count_phrase(count: int) -> str:
 
 
 def restock_note() -> str:
-    """Restock sentence: the catalog entry for the item if it has one, else STOCK_RESTOCK_NOTE."""
+    """Restock sentence from the selected item's catalog entry, if it has one."""
+    item = get_stock_item().lower()
+    if not item:
+        return STOCK_RESTOCK_NOTE
     try:
         from core.retail_guide import load_catalog
 
-        note = str(load_catalog().get(get_stock_item().lower(), {}).get("restock") or "").strip()
+        note = str(load_catalog().get(item, {}).get("restock") or "").strip()
     except Exception:  # noqa: BLE001
         note = ""
     return note or STOCK_RESTOCK_NOTE
@@ -58,15 +63,13 @@ def is_stock_question(text: str) -> bool:
     """True when the spoken words name the counted item (any item) or ask for a count."""
     words = {w.strip(".,!?;:'\"").lower() for w in (text or "").split()}
     words.discard("")
-    if {stem(w) for w in words} & item_words():
+    item = get_stock_item()
+    if item and {stem(w) for w in words} & item_words():
         return True
-    return bool(words & GENERIC_WORDS)
+    return bool(item) and bool(words & GENERIC_WORDS)
 
 
-is_juice_question = is_stock_question  # old name, kept for compatibility
-
-
-class JuiceStock:
+class StockCounter:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._item = get_stock_item().lower()
@@ -115,6 +118,7 @@ class JuiceStock:
         with self._lock:
             self._events = []
             self._updated = time.time()
+            STOCK_LOG.parent.mkdir(parents=True, exist_ok=True)
             STOCK_LOG.write_text("", encoding="utf-8")
 
     def scan_seconds(self) -> float | None:
@@ -153,6 +157,10 @@ class JuiceStock:
         """
         now = time.time() if now is None else now
         self._sync_item()
+        if not self._item:
+            with self._lock:
+                self._raw_now = 0
+            return None
         if not ready:
             with self._lock:
                 self._scans.clear()
@@ -197,6 +205,7 @@ class JuiceStock:
             self._events.append(event)
             self._events = self._events[-MAX_EVENTS:]
             self._updated = now
+            STOCK_LOG.parent.mkdir(parents=True, exist_ok=True)
             with STOCK_LOG.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(event) + "\n")
         result = dict(event, previous=previous)

@@ -1,9 +1,8 @@
-"""Face-gated check in / check out (demo).
+"""Face-gated check in / check out.
 
-A recognized, rostered person presses Check in or Check out. The shift details
-(department, shift end, next person) come from records/roster.json demo data.
-No time-window rules and no late/early marking in this demo.
-Every action is appended to attendance_log.jsonl.
+A recognized person on the uploaded roster presses Check in or Check out.
+Shift details come only from data/roster.json.
+Every action is appended to data/attendance_log.jsonl.
 """
 
 from __future__ import annotations
@@ -13,9 +12,10 @@ import threading
 import time
 from typing import Any
 
-from access_app.records import ROOT, find_person
+from access_app.config import DATA_DIR
+from access_app.records import find_person
 
-ATTENDANCE_LOG = ROOT / "attendance_log.jsonl"
+ATTENDANCE_LOG = DATA_DIR / "attendance_log.jsonl"
 
 
 def _first_name(person: dict[str, Any]) -> str:
@@ -23,12 +23,12 @@ def _first_name(person: dict[str, Any]) -> str:
 
 
 def checkin_line(person: dict[str, Any]) -> str:
-    department = person.get("department") or "your assigned area"
-    parts = [
-        f"Welcome, {_first_name(person)}, you will be handling {department}.",
-    ]
-    shift_end = person.get("shift_end")
-    next_name = person.get("next_person")
+    parts = [f"Welcome, {_first_name(person)}."]
+    department = str(person.get("department") or "").strip()
+    if department:
+        parts.append(f"You will be handling {department}.")
+    shift_end = str(person.get("shift_end") or "").strip()
+    next_name = str(person.get("next_person") or "").strip()
     if shift_end and next_name:
         parts.append(
             f"Your shift ends at {shift_end} and {next_name} will take it from there."
@@ -64,6 +64,7 @@ class Attendance:
         """Wipe all check in / out history. Everyone is 'out' again."""
         with self._lock:
             self._events = []
+            ATTENDANCE_LOG.parent.mkdir(parents=True, exist_ok=True)
             ATTENDANCE_LOG.write_text("", encoding="utf-8")
 
     def _status_of(self, name: str) -> str:
@@ -130,6 +131,7 @@ class Attendance:
                     "action": action,
                 }
                 self._events.append(event)
+                ATTENDANCE_LOG.parent.mkdir(parents=True, exist_ok=True)
                 with ATTENDANCE_LOG.open("a", encoding="utf-8") as handle:
                     handle.write(json.dumps(event) + "\n")
         self._voice.say(spoken, force=True)

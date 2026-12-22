@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import Any
 
 from access_app.config import STOCK_RECORD_S
-from access_app.stock import JuiceStock, count_phrase, is_stock_question
+from access_app.stock import StockCounter, count_phrase, is_stock_question
 from access_app.stock_item import get_stock_item
 from access_app.voice import record_clip, transcribe
 
 
 class StockAsk:
-    def __init__(self, voice: Any, stock: JuiceStock) -> None:
+    def __init__(self, voice: Any, stock: StockCounter) -> None:
         self._voice = voice
         self._stock = stock
         self._lock = threading.Lock()

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>License · Visual Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="/static/brand/moorcheh-logo.png" type="image/png" />
+</head>
+<body class="license-body">
+  <div class="license-shell">
+    <section class="panel license-card">
+      <div class="brand">
+        <img class="brand-logo" src="/static/brand/moorcheh-logo.png" alt="Moorcheh" width="48" height="48" />
+        <div>
+          <p class="brand-name">Moorcheh</p>
+          <h1>Visual Memory license</h1>
+          <p class="sub">This board needs a free offline Edge license before Visual Memory can start.</p>
+        </div>
+      </div>
+
+      <ol class="license-steps">
+        <li>Open the <a id="licenseLink" href="https://moorcheh.ai/products/edge/license" target="_blank" rel="noopener">Moorcheh Edge license page</a>.</li>
+        <li>Enter your email and confirm the link in your inbox.</li>
+        <li>Copy the whole license token and paste it below.</li>
+      </ol>
+
+      <form id="licenseForm">
+        <label>
+          License token
+          <textarea id="licenseToken" name="token" rows="7" placeholder="Paste the license token here" required></textarea>
+        </label>
+        <button type="submit" id="licenseBtn">Save license</button>
+        <p id="licenseMsg" class="enroll-msg" hidden></p>
+      </form>
+    </section>
+  </div>
+  <script src="/static/license.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+"""Visual Memory Custom Brick for Arduino App Lab.
+
+Wraps the on-device face access + object/shelf recognition pipeline powered by
+Moorcheh Edge so any App Lab Python script can subscribe to recognition events,
+enroll people/items, or attach a web UI / MCU Bridge handler.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+# Ensure the App root (containing `access_app` and `core`) is importable.
+_APP_ROOT = Path(__file__).resolve().parents[2]
+if str(_APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(_APP_ROOT))
+
+
+def _ensure_headless_cv2() -> None:
+    """Replace GUI opencv-python (pulled in by ultralytics) with headless cv2 if libGL is missing."""
+    try:
+        import cv2  # noqa: F401
+        return
+    except ImportError as exc:
+        if "libGL.so.1" not in str(exc):
+            raise
+    uv = shutil.which("uv")
+    if uv:
+        subprocess.run([uv, "pip", "uninstall", "--python", sys.executable, "opencv-python"], check=False)
+        subprocess.run(
+            [uv, "pip", "install", "--python", sys.executable, "--reinstall", "--no-deps", "opencv-python-headless"],
+            check=True,
+        )
+    else:
+        subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "opencv-python"], check=False)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps", "opencv-python-headless"],
+            check=True,
+        )
+
+
+_ensure_headless_cv2()
+
+try:
+    from arduino.app_utils import brick
+except ImportError:  # pragma: no cover - allows local testing outside App Lab
+    class _FallbackBrick:
+        def __call__(self, cls: Any) -> Any:
+            return cls
+
+        @staticmethod
+        def loop(fn: Callable[..., Any]) -> Callable[..., Any]:
+            return fn
+
+    brick = _FallbackBrick()  # type: ignore[assignment]
+
+from access_app.config import (
+    BASE_URL,
+    FACE_STORE,
+    OBJECT_STORE,
+    OBJECTS_URL,
+)
+from access_app.enroll_service import enroll_person_images, list_known_people
+from access_app.object_enroll import enroll_item_images, list_known_items
+from access_app.recognition_loop import AccessState, RecognitionLoop
+
+
+def _ensure_edge_store(base_url: str, store_name: str, timeout: float = 3.0) -> bool:
+    """Create the Moorcheh Edge store if it does not already exist."""
+    url = f"{base_url.rstrip('/')}/stores"
+    payload = json.dumps({"name": store_name}).encode("utf-8")
+    req = Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            return 200 <= getattr(resp, "status", 200) < 300
+    except HTTPError as exc:
+        # 409 Conflict means the store already exists — that is fine.
+        return exc.code == 409
+    except (URLError, OSError):
+        return False
+
+
+def _is_healthy(base_url: str, timeout: float = 2.0) -> bool:
+    try:
+        with urlopen(f"{base_url.rstrip('/')}/health", timeout=timeout) as resp:
+            return 200 <= getattr(resp, "status", 200) < 300
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@brick
+class VisualMemory:
+    """Managed App Lab Brick for face access and shelf/object visual memory."""
+
+    def __init__(
+        self,
+        faces_url: str | None = None,
+        objects_url: str | None = None,
+        face_store: str | None = None,
+        object_store: str | None = None,
+        poll_interval_s: float = 0.2,
+    ) -> None:
+        self.faces_url = (faces_url or os.environ.get("MOORCHEH_BASE_URL") or BASE_URL).rstrip("/")
+        self.objects_url = (objects_url or os.environ.get("MOORCHEH_OBJECTS_URL") or OBJECTS_URL).rstrip("/")
+        self.face_store = (face_store or os.environ.get("MOORCHEH_FACE_STORE") or FACE_STORE).strip() or "faces"
+        self.object_store = (object_store or os.environ.get("MOORCHEH_OBJECT_STORE") or OBJECT_STORE).strip() or "objects"
+        self._poll_interval_s = poll_interval_s
+
+        self._loop = RecognitionLoop()
+        self._cb_lock = threading.Lock()
+        self._on_access_change: list[Callable[[bool, str, float | None], None]] = []
+        self._on_guidance: list[Callable[[str], None]] = []
+
+        self._last_authorized: bool | None = None
+        self._last_label: str = ""
+        self._last_guide: str = ""
+        self._started = False
+
+    @property
+    def recognition_loop(self) -> RecognitionLoop:
+        """Underlying RecognitionLoop (can be shared with the FastAPI web UI)."""
+        return self._loop
+
+    def on_access_change(self, callback: Callable[[bool, str, float | None], None]) -> None:
+        """Register callback(authorized, label, score) fired when access state changes."""
+        with self._cb_lock:
+            self._on_access_change.append(callback)
+
+    def on_guidance(self, callback: Callable[[str], None]) -> None:
+        """Register callback(guide_text) fired when a new shelf guidance line is produced."""
+        with self._cb_lock:
+            self._on_guidance.append(callback)
+
+    def start(self) -> None:
+        """Wait briefly for Moorcheh Edge containers, ensure stores exist, and start recognition."""
+        if self._started:
+            return
+        self._started = True
+
+        from access_app.license import is_installed, sync_existing_license, wait_for_edge
+        from core.face_embedder import ensure_face_models
+
+        sync_existing_license()
+        if not is_installed():
+            print("[visual_memory] Waiting for a Moorcheh Edge license.")
+            self._started = False
+            return
+
+        ensure_face_models()
+
+        # First boot can take longer while App Lab pulls the Edge image.
+        if not wait_for_edge(timeout_s=60.0):
+            print("[visual_memory] Moorcheh Edge is not healthy yet.")
+
+        _ensure_edge_store(self.faces_url, self.face_store)
+        _ensure_edge_store(self.objects_url, self.object_store)
+        self._loop.start()
+
+    def stop(self) -> None:
+        """Stop the background camera and recognition threads."""
+        self._started = False
+        self._loop.stop()
+
+    @brick.loop
+    def _dispatch_events(self) -> None:
+        """Poll state transitions and invoke registered callbacks."""
+        state = self._loop.snapshot()
+
+        if state.authorized != self._last_authorized or (
+            state.authorized and state.label != self._last_label
+        ):
+            self._last_authorized = state.authorized
+            self._last_label = state.label
+            with self._cb_lock:
+                callbacks = list(self._on_access_change)
+            for cb in callbacks:
+                try:
+                    cb(state.authorized, state.label, state.score)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[visual_memory] on_access_change error: {exc}")
+
+        if state.guide and state.guide != self._last_guide:
+            self._last_guide = state.guide
+            with self._cb_lock:
+                guide_callbacks = list(self._on_guidance)
+            for cb in guide_callbacks:
+                try:
+                    cb(state.guide)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[visual_memory] on_guidance error: {exc}")
+        elif not state.guide and self._last_guide:
+            self._last_guide = ""
+
+        time.sleep(self._poll_interval_s)
+
+    def get_state(self) -> AccessState:
+        """Return the latest AccessState snapshot."""
+        return self._loop.snapshot()
+
+    def latest_jpeg(self) -> bytes | None:
+        """Return the latest annotated MJPEG frame bytes."""
+        return self._loop.latest_jpeg()
+
+    def list_people(self) -> list[dict[str, Any]]:
+        """List enrolled people."""
+        return list_known_people()
+
+    def list_items(self) -> list[dict[str, Any]]:
+        """List enrolled shelf items."""
+        return list_known_items()
+
+    def enroll_person(
+        self,
+        name: str,
+        files: list[tuple[str, bytes]],
+        role: str = "",
+        department: str = "",
+        shift_end: str = "",
+        next_person: str = "",
+        can_override: bool = False,
+    ) -> dict[str, Any]:
+        """Enroll face photos and write the person's roster fields."""
+        from access_app.records import upsert_roster_entry
+
+        result = enroll_person_images(name, files)
+        if result.get("enrolled"):
+            result["roster"] = upsert_roster_entry(
+                result["name"],
+                role=role,
+                department=department,
+                shift_end=shift_end,
+                next_person=next_person,
+                can_override=can_override,
+            )
+        return result
+
+    def enroll_item(
+        self,
+        name: str,
+        shelf: str,
+        files: list[tuple[str, bytes]],
+        description: str = "",
+        sku: str = "",
+        count: str = "",
+        restock: str = "",
+    ) -> dict[str, Any]:
+        """Enroll product photos into Moorcheh Edge and update data/catalog.json."""
+        return enroll_item_images(
+            name,
+            shelf,
+            files,
+            description=description,
+            sku=sku,
+            count=count,
+            restock=restock,
+        )
+
+
+__all__ = ["VisualMemory", "AccessState"]

@@ -95,7 +95,7 @@
         "Camera down"
       );
     } catch (err) {
-      message.textContent = "Cannot reach Visual Memory UI API - is ./start.sh running?";
+      message.textContent = "Cannot reach Visual Memory. Start the app in App Lab.";
       setPill(camPill, false, "Camera OK", "Camera…");
     }
   }
