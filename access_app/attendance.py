@@ -1,8 +1,7 @@
-"""Face-gated check in / check out (demo).
+"""Face-gated check in / check out.
 
-A recognized, rostered person presses Check in or Check out. The shift details
-(department, shift end, next person) come from records/roster.json demo data.
-No time-window rules and no late/early marking in this demo.
+A recognized person on the uploaded roster presses Check in or Check out.
+Shift details come only from records/roster.json.
 Every action is appended to attendance_log.jsonl.
 """
 
@@ -23,12 +22,12 @@ def _first_name(person: dict[str, Any]) -> str:
 
 
 def checkin_line(person: dict[str, Any]) -> str:
-    department = person.get("department") or "your assigned area"
-    parts = [
-        f"Welcome, {_first_name(person)}, you will be handling {department}.",
-    ]
-    shift_end = person.get("shift_end")
-    next_name = person.get("next_person")
+    parts = [f"Welcome, {_first_name(person)}."]
+    department = str(person.get("department") or "").strip()
+    if department:
+        parts.append(f"You will be handling {department}.")
+    shift_end = str(person.get("shift_end") or "").strip()
+    next_name = str(person.get("next_person") or "").strip()
     if shift_end and next_name:
         parts.append(
             f"Your shift ends at {shift_end} and {next_name} will take it from there."

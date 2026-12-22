@@ -31,21 +31,23 @@ def build_answer(person: dict[str, Any], question: str) -> tuple[str, bool]:
         return ("I could not find an inspection record for that aisle.", False)
     rec = recs[0]
     inspector = find_person(rec["inspector"])
-    inspector_role = inspector["role"] if inspector else "Inspector"
+    inspector_role = str((inspector or {}).get("role") or "").strip()
     first_name = str(person["name"]).split()[0]
     can_override = bool(person.get("can_override"))
     if can_override:
         clearance = "Your clearance level allows restock overrides. Confirm to update."
     else:
-        clearance = (
-            "Your clearance level does not allow restock overrides. "
-            "Ask a shift lead to confirm."
-        )
-    answer = (
-        f"Welcome, {first_name}, {person['role']}. "
-        f"{inspector_role}, {rec['inspector']}, inspected {rec['aisle']} at {rec['time']}. "
-        f"{clearance}"
-    )
+        clearance = "Your clearance level does not allow restock overrides."
+    who = f"Welcome, {first_name}"
+    role = str(person.get("role") or "").strip()
+    if role:
+        who = f"{who}, {role}"
+    inspected = f"{rec['inspector']} inspected {rec['aisle']}"
+    if inspector_role:
+        inspected = f"{inspector_role}, {inspected}"
+    if rec.get("time"):
+        inspected = f"{inspected} at {rec['time']}"
+    answer = f"{who}. {inspected}. {clearance}"
     return answer, can_override
 
 
@@ -172,7 +174,7 @@ class Assistant:
         with OVERRIDE_LOG.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry) + "\n")
 
-        msg = "Override confirmed. Restock order updated in the demo log."
+        msg = "Override confirmed. Restock order updated in the log."
         self._set(
             state="confirmed",
             message=msg,
