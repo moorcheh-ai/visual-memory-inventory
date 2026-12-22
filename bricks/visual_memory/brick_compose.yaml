@@ -1,0 +1,22 @@
+services:
+  moorcheh-edge-faces:
+    image: moorcheh/moorcheh-edge:latest
+    restart: unless-stopped
+    ports:
+      - "8083:8080"
+    volumes:
+      - moorcheh-faces-data:/app/data
+      - ${MOORCHEH_LICENSE_PATH:-/home/arduino/.moorcheh-edge/license.key}:/app/license.key:ro
+
+  moorcheh-edge-objects:
+    image: moorcheh/moorcheh-edge:latest
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    volumes:
+      - moorcheh-objects-data:/app/data
+      - ${MOORCHEH_LICENSE_PATH:-/home/arduino/.moorcheh-edge/license.key}:/app/license.key:ro
+
+volumes:
+  moorcheh-faces-data:
+  moorcheh-objects-data:

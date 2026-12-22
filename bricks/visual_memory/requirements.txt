@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+setuptools<81
+opencv-python-headless
+numpy
+pillow
+moorcheh-edge==0.2.4
+torch
+torchvision
+ultralytics
