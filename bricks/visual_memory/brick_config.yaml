@@ -6,14 +6,18 @@ description: |
   with event callbacks for access decisions and shelf guidance.
 category: video
 requires_container: true
+requires_display: webview
 supported_boards:
   - ventunoq
 required_devices:
   - camera
+ports:
+  - 8501
 variables:
   - name: MOORCHEH_LICENSE_PATH
-    description: "Host path to your Moorcheh Edge offline license.key file"
-    default_value: "/home/arduino/.moorcheh-edge/license.key"
+    description: "Path to the Visual Memory license file mounted into Moorcheh Edge"
+    default_value: "./license.key"
+    hidden: true
   - name: MOORCHEH_BASE_URL
     description: "Moorcheh Edge faces service URL (Compose default: http://moorcheh-edge-faces:8080)"
     default_value: "http://moorcheh-edge-faces:8080"

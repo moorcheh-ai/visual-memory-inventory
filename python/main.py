@@ -25,9 +25,12 @@ from visual_memory import VisualMemory
 
 from access_app import server as web_server
 from access_app.config import HOST, PORT
+from access_app.license import ensure_placeholder, is_installed, sync_existing_license
+
+ensure_placeholder()
+sync_existing_license()
 
 vm = VisualMemory()
-vm.start()  # waits for Edge, creates stores, starts the camera + recognition loop
 
 
 def _on_access_change(authorized: bool, label: str, score: float | None) -> None:
@@ -47,7 +50,18 @@ def _start_web_ui() -> None:
     host = os.environ.get("FACE_ACCESS_HOST", HOST)
     port = int(os.environ.get("FACE_ACCESS_PORT", str(PORT)))
     print(f"[app] Visual Memory UI listening on http://0.0.0.0:{port}/")
+    if not is_installed():
+        print("[app] License missing. Open the Visual Memory window and paste your Moorcheh Edge license.")
     uvicorn.run(web_server.app, host=host, port=port, reload=False, log_level="warning")
+
+
+def _start_recognition_when_licensed() -> None:
+    from access_app.license import is_installed as license_ready
+
+    while not license_ready():
+        threading.Event().wait(1.0)
+    print("[app] License found. Starting recognition.")
+    vm.start()
 
 
 vm.on_access_change(_on_access_change)
@@ -55,5 +69,12 @@ vm.on_guidance(_on_guidance)
 
 ui_thread = threading.Thread(target=_start_web_ui, name="visual-memory-ui", daemon=True)
 ui_thread.start()
+
+recog_thread = threading.Thread(
+    target=_start_recognition_when_licensed,
+    name="visual-memory-license-wait",
+    daemon=True,
+)
+recog_thread.start()
 
 App.run()

@@ -76,26 +76,62 @@ app = FastAPI(title="Visual Memory", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+def _license_page() -> HTMLResponse:
+    return HTMLResponse((STATIC_DIR / "license.html").read_text(encoding="utf-8"))
+
+
+def _licensed_page(filename: str) -> HTMLResponse:
+    from access_app.license import is_installed
+
+    if not is_installed():
+        return _license_page()
+    return HTMLResponse((STATIC_DIR / filename).read_text(encoding="utf-8"))
+
+
+@app.get("/license", response_class=HTMLResponse)
+def license_page() -> HTMLResponse:
+    return _license_page()
+
+
+@app.get("/api/license")
+def license_status() -> dict:
+    from access_app.license import status as license_status_payload
+
+    return license_status_payload()
+
+
+@app.post("/api/license")
+def license_save(token: str = Form(...)) -> dict:
+    from access_app.license import save_license
+
+    try:
+        return save_license(token)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.get("/", response_class=HTMLResponse)
 @app.get("/checkin", response_class=HTMLResponse)
 def checkin_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "checkin.html").read_text(encoding="utf-8"))
+    return _licensed_page("checkin.html")
 
 
 @app.get("/shelf", response_class=HTMLResponse)
 def shelf_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "shelf.html").read_text(encoding="utf-8"))
+    return _licensed_page("shelf.html")
 
 
 @app.get("/legacy", response_class=HTMLResponse)
 def legacy_page() -> HTMLResponse:
     """The original single-screen demo. Not linked from the two main pages."""
-    return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+    return _licensed_page("index.html")
 
 
 @app.get("/enroll", response_class=HTMLResponse)
 def enroll_page() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "enroll.html").read_text(encoding="utf-8"))
+    return _licensed_page("enroll.html")
 
 
 @app.get("/api/health")

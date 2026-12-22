@@ -151,12 +151,20 @@ class VisualMemory:
             return
         self._started = True
 
-        # Wait up to 10s for Compose services to come up on first boot.
-        deadline = time.time() + 10.0
-        while time.time() < deadline:
-            if _is_healthy(self.faces_url, timeout=1.5):
-                break
-            time.sleep(0.5)
+        from access_app.license import is_installed, sync_existing_license, wait_for_edge
+        from core.face_embedder import ensure_face_models
+
+        sync_existing_license()
+        if not is_installed():
+            print("[visual_memory] Waiting for a Moorcheh Edge license.")
+            self._started = False
+            return
+
+        ensure_face_models()
+
+        # First boot can take longer while App Lab pulls the Edge image.
+        if not wait_for_edge(timeout_s=60.0):
+            print("[visual_memory] Moorcheh Edge is not healthy yet.")
 
         _ensure_edge_store(self.faces_url, self.face_store)
         _ensure_edge_store(self.objects_url, self.object_store)

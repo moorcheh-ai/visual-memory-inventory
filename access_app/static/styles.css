@@ -568,5 +568,69 @@ button[type="submit"]:disabled {
 
 a.pill { text-decoration: none; }
 
+.license-body {
+  overflow: auto;
+}
+
+.license-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.license-card {
+  width: min(36rem, 100%);
+  padding: 1.1rem 1.15rem 1.2rem;
+}
+
+.license-card h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.license-steps {
+  margin: 1rem 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.license-steps a {
+  color: var(--accent-2);
+}
+
+.license-card textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--line);
+  background: var(--input);
+  color: var(--text);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  resize: vertical;
+}
+
+.license-card button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.license-card button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.enroll-msg.ok { color: #7dcea0; }
+.enroll-msg.bad { color: #f0a59c; }
+
 .ghost.small { padding: 4px 10px; font-size: 0.75rem; margin-top: 10px; }
 

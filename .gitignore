@@ -8,7 +8,7 @@ __pycache__/
 .env.*
 !.env.example
 
-# Large / local model weights (download via scripts/download_models.*)
+# Large / local model weights (downloaded on first start)
 models/*.onnx
 !models/.gitkeep
 
@@ -29,6 +29,9 @@ data/**
 *.pt
 *.tflite
 .moorcheh-edge/
+license.key
+bricks/visual_memory/license.key
+data/license.key
 
 .wsl-export
 demo_faces/
