@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -26,26 +25,75 @@ if str(_APP_ROOT) not in sys.path:
 
 
 def _ensure_headless_cv2() -> None:
-    """Replace GUI opencv-python (pulled in by ultralytics) with headless cv2 if libGL is missing."""
-    try:
-        import cv2  # noqa: F401
+    """Select the DNN-enabled wheel before importing OpenCV in a host app."""
+    import hashlib
+    import platform
+    import tempfile
+    import zipfile
+
+    loaded = sys.modules.get("cv2")
+    if loaded is not None:
+        if getattr(loaded, "__version__", None) != "4.13.0" or not hasattr(loaded, "dnn"):
+            raise RuntimeError(
+                "Visual Memory requires OpenCV 4.13 with DNN. Import Visual Memory "
+                "before importing cv2 in the host app."
+            )
         return
-    except ImportError as exc:
-        if "libGL.so.1" not in str(exc):
-            raise
-    uv = shutil.which("uv")
-    if uv:
-        subprocess.run([uv, "pip", "uninstall", "--python", sys.executable, "opencv-python"], check=False)
-        subprocess.run(
-            [uv, "pip", "install", "--python", sys.executable, "--reinstall", "--no-deps", "opencv-python-headless==4.13.0.92"],
-            check=True,
-        )
-    else:
-        subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "opencv-python"], check=False)
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps", "opencv-python-headless==4.13.0.92"],
-            check=True,
-        )
+
+    machine = platform.machine().lower()
+    if sys.platform != "linux" or machine not in ("aarch64", "x86_64"):
+        import cv2
+        if cv2.__version__ != "4.13.0" or not hasattr(cv2, "dnn"):
+            raise RuntimeError("Visual Memory requires OpenCV 4.13 with DNN.")
+        return
+
+    # Match the cache used by the App Lab example. Never uninstall packages
+    # from the shared App Lab environment.
+    root = Path("/app") if Path("/app").is_dir() else Path.home() / ".local/share/moorcheh-visual-memory"
+    cache = root / ".cache" / "visual-memory-opencv"
+    target = cache / f"wheel-{sys.implementation.cache_tag}-{machine}-4.13.0.92"
+    if not (target / "cv2" / "__init__.py").is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache) as temporary:
+            temporary = Path(temporary)
+            with urlopen("https://pypi.org/pypi/opencv-python-headless/4.13.0.92/json", timeout=60) as response:
+                release = json.load(response)
+            wheels = [
+                item for item in release["urls"]
+                if item["filename"].endswith(f"_{machine}.whl")
+                and "-cp37-abi3-" in item["filename"]
+                and "manylinux" in item["filename"]
+            ]
+            if not wheels:
+                raise RuntimeError(f"No OpenCV 4.13 Linux wheel for {machine}.")
+            wheel = wheels[0]
+            archive = temporary / "opencv.whl"
+            with urlopen(wheel["url"], timeout=120) as response, archive.open("wb") as output:
+                shutil.copyfileobj(response, output)
+            with archive.open("rb") as downloaded:
+                if hashlib.file_digest(downloaded, "sha256").hexdigest() != wheel["digests"]["sha256"]:
+                    raise RuntimeError("OpenCV wheel checksum mismatch.")
+            overlay = temporary / "overlay"
+            overlay.mkdir()
+            with zipfile.ZipFile(archive) as package:
+                for entry in package.namelist():
+                    path = Path(entry)
+                    if path.is_absolute() or ".." in path.parts:
+                        raise RuntimeError("Unsafe OpenCV wheel path.")
+                package.extractall(overlay)
+            if not (overlay / "cv2" / "__init__.py").is_file():
+                raise RuntimeError("OpenCV wheel is missing cv2.")
+            try:
+                overlay.rename(target)
+            except OSError:
+                if not (target / "cv2" / "__init__.py").is_file():
+                    raise
+
+    sys.path.insert(0, str(target))
+    import cv2
+    if (not Path(cv2.__file__).resolve().is_relative_to(target.resolve())
+            or cv2.__version__ != "4.13.0" or not hasattr(cv2, "dnn")):
+        raise RuntimeError(f"Visual Memory could not load its DNN-enabled OpenCV: {cv2.__file__}.")
 
 
 _ensure_headless_cv2()
