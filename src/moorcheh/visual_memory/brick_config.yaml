@@ -24,11 +24,11 @@ variables:
     default_value: "/app/data/.moorcheh-edge-license"
     hidden: true
   - name: MOORCHEH_BASE_URL
-    description: "Moorcheh Edge faces service URL (Compose default: http://moorcheh-edge-faces:8080)"
-    default_value: "http://moorcheh-edge-faces:8080"
+    description: "Moorcheh Edge service URL for faces (Compose default: http://moorcheh-edge:8080)"
+    default_value: "http://moorcheh-edge:8080"
   - name: MOORCHEH_OBJECTS_URL
-    description: "Moorcheh Edge objects service URL (Compose default: http://moorcheh-edge-objects:8080)"
-    default_value: "http://moorcheh-edge-objects:8080"
+    description: "Moorcheh Edge service URL for objects (Compose default: http://moorcheh-edge:8080)"
+    default_value: "http://moorcheh-edge:8080"
   - name: MOORCHEH_FACE_STORE
     description: "Store name for face embeddings"
     default_value: "faces"

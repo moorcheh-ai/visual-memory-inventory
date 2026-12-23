@@ -4,9 +4,10 @@ services:
     user: "0:0"
     volumes:
       - /home/arduino/.moorcheh-edge:/license
-      - /home/arduino/ArduinoApps/visual-memory-inventory/data:/appdata
+      - moorcheh-faces-data:/edge-data
+      - /home/arduino/ArduinoApps/${COMPOSE_PROJECT_NAME:-visual-memory-inventory}/data:/appdata
     healthcheck:
-      test: ["CMD-SHELL", "test -f /license/license.key && test -f /appdata/.moorcheh-edge-license"]
+      test: ["CMD-SHELL", "test -f /license/license.key && test -f /appdata/.moorcheh-edge-license && test -f /tmp/edge-data-ready"]
       interval: 1s
       timeout: 2s
       retries: 20
@@ -17,8 +18,14 @@ services:
       - |
         set -e
         mkdir -p /license /appdata
+        # The Edge image runs as UID 1000 and needs a writable data volume.
+        mkdir -p /edge-data/stores
+        chown -R 1000:1000 /edge-data
+        chmod -R u+rwX /edge-data
+        touch /tmp/edge-data-ready
         if [ -d /license/license.key ]; then
-          rm -rf /license/license.key
+          echo "License path is a directory; move it aside before starting." >&2
+          exit 1
         fi
         if [ ! -f /license/license.key ]; then
           printf 'UNLICENSED\n' > /license/license.key
@@ -37,26 +44,36 @@ services:
           return 1
         }
 
-        if valid_license /license/license.key && ! valid_license /appdata/.moorcheh-edge-license; then
-          cat /license/license.key > /appdata/.moorcheh-edge-license
-          chmod 666 /appdata/.moorcheh-edge-license
+        # Reuse the board license when importing the app under a new name.
+        # Keep a snapshot to distinguish later board updates from UI saves.
+        if valid_license /license/license.key; then
+          if ! cmp -s /license/license.key /appdata/.moorcheh-edge-license; then
+            cat /license/license.key > /appdata/.moorcheh-edge-license
+            chmod 666 /appdata/.moorcheh-edge-license
+          fi
+        elif valid_license /appdata/.moorcheh-edge-license; then
+          cat /appdata/.moorcheh-edge-license > /license/license.key
+          chmod 644 /license/license.key
         fi
         if [ ! -f /appdata/.moorcheh-edge-license ]; then
           printf 'UNLICENSED\n' > /appdata/.moorcheh-edge-license
           chmod 666 /appdata/.moorcheh-edge-license
         fi
-
+        cp /license/license.key /tmp/last-license
         while true; do
-          if valid_license /appdata/.moorcheh-edge-license; then
-            if ! cmp -s /appdata/.moorcheh-edge-license /license/license.key; then
-              cat /appdata/.moorcheh-edge-license > /license/license.key
-              chmod 644 /license/license.key
-            fi
+          if valid_license /license/license.key && ! cmp -s /license/license.key /tmp/last-license; then
+            cat /license/license.key > /appdata/.moorcheh-edge-license
+            chmod 666 /appdata/.moorcheh-edge-license
+          elif valid_license /appdata/.moorcheh-edge-license && ! cmp -s /appdata/.moorcheh-edge-license /license/license.key; then
+            cat /appdata/.moorcheh-edge-license > /license/license.key
+            chmod 644 /license/license.key
           fi
+          cp /license/license.key /tmp/last-license
           sleep 1
         done
 
-  moorcheh-edge-faces:
+  moorcheh-edge:
+    user: "1000:1000"
     image: moorcheh/moorcheh-edge:latest
     restart: unless-stopped
     depends_on:
@@ -70,34 +87,10 @@ services:
       - -c
     command:
       - |
-        while true; do
-          if [ -r /app/license.key ]; then
-            token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)
-            if [ -n "$$token" ] && [ "$$token" != "UNLICENSED" ]; then
-              case "$$token" in
-                ????????????????????) break ;;
-                ????????????????????*) break ;;
-              esac
-            fi
-          fi
-          /usr/bin/sleep 1
-        done
-        exec /app/moorcheh-edge
-
-  moorcheh-edge-objects:
-    image: moorcheh/moorcheh-edge:latest
-    restart: unless-stopped
-    depends_on:
-      moorcheh-license-init:
-        condition: service_healthy
-    volumes:
-      - moorcheh-objects-data:/app/data
-      - /home/arduino/.moorcheh-edge/license.key:/app/license.key:ro
-    entrypoint:
-      - /usr/bin/bash
-      - -c
-    command:
-      - |
+        if [ ! -w /app/data ] || [ ! -w /app/data/stores ]; then
+          echo "Edge data volume is not writable by UID 1000." >&2
+          exit 1
+        fi
         while true; do
           if [ -r /app/license.key ]; then
             token=$$(/usr/bin/tr -d ' \t\r\n' < /app/license.key)

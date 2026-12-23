@@ -48,7 +48,7 @@ class CommunityBrickTests(unittest.TestCase):
     def test_license_uses_working_file_mounts(self):
         compose = yaml.safe_load((PKG / "brick_compose.yaml").read_text(encoding="utf-8"))
         mounts = compose["services"]["moorcheh-license-init"]["volumes"]
-        self.assertIn("/home/arduino/ArduinoApps/visual-memory-inventory/data:/appdata", mounts)
+        self.assertIn("/home/arduino/ArduinoApps/${COMPOSE_PROJECT_NAME:-visual-memory-inventory}/data:/appdata", mounts)
 
 
 if __name__ == "__main__":

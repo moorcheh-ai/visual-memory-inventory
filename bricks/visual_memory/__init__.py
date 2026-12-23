@@ -37,13 +37,13 @@ def _ensure_headless_cv2() -> None:
     if uv:
         subprocess.run([uv, "pip", "uninstall", "--python", sys.executable, "opencv-python"], check=False)
         subprocess.run(
-            [uv, "pip", "install", "--python", sys.executable, "--reinstall", "--no-deps", "opencv-python-headless"],
+            [uv, "pip", "install", "--python", sys.executable, "--reinstall", "--no-deps", "opencv-python-headless==4.13.0.92"],
             check=True,
         )
     else:
         subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "opencv-python"], check=False)
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps", "opencv-python-headless"],
+            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps", "opencv-python-headless==4.13.0.92"],
             check=True,
         )
 
@@ -88,9 +88,11 @@ def _ensure_edge_store(base_url: str, store_name: str, timeout: float = 3.0) -> 
         with urlopen(req, timeout=timeout) as resp:
             return 200 <= getattr(resp, "status", 200) < 300
     except HTTPError as exc:
-        # 409 Conflict means the store already exists — that is fine.
-        return exc.code == 409
-    except (URLError, OSError):
+        detail = exc.read().decode("utf-8", errors="replace")
+        print(f"[visual_memory] Store {store_name} creation failed: HTTP {exc.code} {detail}")
+        return False
+    except (URLError, OSError) as exc:
+        print(f"[visual_memory] Store {store_name} creation failed: {exc}")
         return False
 
 
@@ -166,8 +168,16 @@ class VisualMemory:
         if not wait_for_edge(timeout_s=60.0):
             print("[visual_memory] Moorcheh Edge is not healthy yet.")
 
-        _ensure_edge_store(self.faces_url, self.face_store)
-        _ensure_edge_store(self.objects_url, self.object_store)
+        deadline = time.monotonic() + 60.0
+        while True:
+            faces_ready = _ensure_edge_store(self.faces_url, self.face_store)
+            objects_ready = _ensure_edge_store(self.objects_url, self.object_store)
+            if faces_ready and objects_ready:
+                break
+            if time.monotonic() >= deadline:
+                self._started = False
+                raise RuntimeError("Moorcheh Edge stores could not be initialized. Check store creation logs and the store limit.")
+            time.sleep(2)
         self._loop.start()
 
     def stop(self) -> None:
