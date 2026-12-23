@@ -1,36 +1,18 @@
 # Visual Memory
 
-Visual Memory provides on-device face and product recognition, enrollment,
-and shelf monitoring using Moorcheh Edge on Arduino VENTUNO Q.
+On-device face recognition, attendance and shelf monitoring for Arduino VENTUNO Q, using Moorcheh Edge.
 
-## Requirements
+## Run the application
 
-- Arduino App Lab with Community Brick support and a VENTUNO Q
-- USB camera, network access for initial dependency and model downloads
-- A Moorcheh Edge license from [the activation page](https://moorcheh.ai/products/edge/license)
-- Permission to use and store the personal data collected by your application
+1. Connect a USB camera to the VENTUNO Q. An audio output device is optional for spoken guidance.
+2. Install Visual Memory from the Arduino App Lab Bricks panel.
+3. Open the included `visual_memory_demo` example in App Lab and click **Run**.
+4. Open the URL printed in the Python console. The application shows the existing Moorcheh Edge activation page when a license is needed.
 
-## Use
+Use **Enroll** to add people and items, the attendance controls for check-in and check-out, and **Shelf Monitor** to select an enrolled item for counting.
 
-Install Visual Memory from the App Lab Bricks panel and add it to an app.
-Import `VisualMemory` from `moorcheh.visual_memory`. The included
-`visual_memory_demo` example starts the web interface on port 8501 and
-handles first-run activation. Install the Brick before running the example.
+Initial startup needs network access to download dependencies, models and the Edge container. Existing board licenses are reused by the application. Keep personal data and license tokens out of shared exports.
 
-Open the URL printed in the Python console, paste your license, and save.
-The demo starts recognition after activation. Use Enroll to add people and
-products, and Shelf Monitor to select and count an enrolled item.
+## Use in another app
 
-## Python API
-
-Create `VisualMemory()`, register callbacks with `on_access_change` and
-`on_guidance`, and call `start()` after license activation. The demo waits
-for activation before starting recognition. Call `stop()` to stop recognition.
-Use `get_state()`, `latest_jpeg()`, `list_people()`, `list_items()`,
-`enroll_person()`, and `enroll_item()` to integrate with your app.
-
-The current Compose configuration uses the working app's file-based license
-sync and expects its data directory at
-`/home/arduino/ArduinoApps/visual-memory-inventory/data`. Verify this path
-on the board before use. Runtime data is stored under `/app` by default.
-See the repository's publishing guide for storage and deployment details.
+Import `VisualMemory` from `moorcheh.visual_memory`. Register callbacks and call `start()` after activation. The example supplies the web interface and handles first-run activation. See the repository's `docs/API.md` for the Python interface.
