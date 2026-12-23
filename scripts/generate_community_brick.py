@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-BRICK_VERSION = "1.0.0"
+BRICK_VERSION = "1.0.1"
 PKG = ROOT / "src/moorcheh/visual_memory"
 RUNTIME = PKG / "_runtime"
 RUNTIME.mkdir(parents=True, exist_ok=True)
@@ -65,7 +65,7 @@ config = (ROOT / "bricks/visual_memory/brick_config.yaml").read_text(encoding="u
 config = config.replace("id: visual_memory", """id: moorcheh:visual_memory
 version: BRICK_VERSION_PLACEHOLDER
 author: Moorcheh AI
-author_handle: moorcheh-ai
+author_handle: Neelpatel1604
 brick_repo: https://github.com/moorcheh-ai/visual-memory-inventory
 license: MIT""", 1)
 config = config.replace("BRICK_VERSION_PLACEHOLDER", BRICK_VERSION)
