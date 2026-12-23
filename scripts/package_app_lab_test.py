@@ -9,7 +9,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BRICK = ROOT / "src/moorcheh/visual_memory"
 DEMO = ROOT / "examples/visual_memory_demo"
-OUTPUT = ROOT / "dist/visual-memory-community-local-test.zip"
+OUTPUT = ROOT / "dist/visual-memory.zip"
 
 
 def check_local_manifest(app: bytes, brick: bytes) -> None:

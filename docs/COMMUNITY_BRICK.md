@@ -14,17 +14,20 @@ pins the Compose images. The original application sources matched
 generated files alongside their sources.
 
 The packaged runtime stores writable state under `/app` when available.
-Set `VISUAL_MEMORY_DATA_ROOT` to override this location. The original
-license init service synchronizes the app's license file with
-`/home/arduino/.moorcheh-edge/license.key`. Its Compose bind mount expects
-`/home/arduino/ArduinoApps/visual-memory-inventory/data` on the board.
-The web UI uses port 8501 and retains the existing activation page.
+Set `VISUAL_MEMORY_DATA_ROOT` to override this location. The license init
+service reuses `/home/arduino/.moorcheh-edge/license.key` when present and
+copies it to the app's `data/.moorcheh-edge-license` on startup. A new
+activation is synchronized back to the shared file. The web UI uses port 8501.
 
-**Publication blocker** — confirm the App Lab app's actual board directory.
-For a differently named app, the bind source in `brick_compose.yaml` must
-point to that app's real `data` directory. Automatic app-name-independent
-mounting has not been implemented or validated. Do not publish as a
-general-purpose Brick until this is resolved and tested.
+The Compose bind uses `COMPOSE_PROJECT_NAME` to select
+`/home/arduino/ArduinoApps/<project-name>/data`. Docker Compose exposes the
+project name for interpolation. Verify on the board that App Lab's project
+name matches the imported app directory. Stop older copies of the app
+before testing to avoid competing license synchronizers.
+
+The shared license takes precedence at startup if the app copy differs.
+Back up any intentionally different app license before starting the updated
+app. Tokens must remain on the board and outside exported ZIPs.
 
 ## Before release
 
@@ -35,7 +38,7 @@ general-purpose Brick until this is resolved and tested.
    eligibility if the Edge service is proprietary.
 2. Verify `brick_repo` points to the public repository that will host the
    release. The configured URL is the existing visual-memory-inventory repo.
-3. Resolve the app-data bind requirement above. On VENTUNO Q, test a fresh
+3. Verify the app-data bind on VENTUNO Q, then test a fresh
    app with the Brick, a USB camera, and no license.
    Open port 8501, obtain and save a license, then verify recognition, enrollment,
    shelf monitoring, restart persistence, and use from an app with a different
@@ -103,3 +106,14 @@ the recognition loop with it.
 
 See [Arduino's publishing guide](https://github.com/arduino/arduino-brick-registry#share-your-brick)
 and [Custom Brick documentation](https://docs.arduino.cc/software/app-lab/bricks/custom-bricks/).
+
+## Shared Edge service
+
+The app uses one `moorcheh-edge` service. The `faces` and `objects` named
+stores hold separate vector galleries. The automatically created `default`
+store is reserved for events and counts toward the three-store limit.
+Event ingestion is not enabled by this change.
+
+The service retains the faces data volume. The former objects volume is not
+deleted or migrated. Export or re-enroll existing objects before retiring
+that volume. Back up existing Edge data before changing deployments.
