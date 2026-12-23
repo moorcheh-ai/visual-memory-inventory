@@ -21,6 +21,84 @@ BRICKS_DIR = ROOT / "bricks"
 if str(BRICKS_DIR) not in sys.path:
     sys.path.insert(0, str(BRICKS_DIR))
 
+
+def _load_dnn_opencv() -> None:
+    """Load the pinned OpenCV wheel without modifying App Lab's environment."""
+    import hashlib
+    import json
+    import platform
+    import shutil
+    import tempfile
+    import urllib.request
+    import zipfile
+
+    version = "4.13.0.92"
+    machine = platform.machine().lower()
+    if machine not in ("aarch64", "x86_64"):
+        raise RuntimeError(f"Unsupported OpenCV platform: {machine}")
+    cache = ROOT / ".cache" / "visual-memory-opencv"
+    target = cache / f"wheel-{sys.implementation.cache_tag}-{machine}-{version}"
+    if not (target / "cv2" / "__init__.py").is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache) as temporary:
+            temporary = Path(temporary)
+            metadata_url = f"https://pypi.org/pypi/opencv-python-headless/{version}/json"
+            with urllib.request.urlopen(metadata_url, timeout=60) as response:
+                release = json.load(response)
+            wheels = [
+                item for item in release["urls"]
+                if item["filename"].endswith(f"_{machine}.whl")
+                and "-cp37-abi3-" in item["filename"]
+                and "manylinux" in item["filename"]
+            ]
+            if not wheels:
+                raise RuntimeError(f"No OpenCV {version} Linux wheel for {machine}.")
+            wheel = wheels[0]
+            archive = temporary / "opencv.whl"
+            with urllib.request.urlopen(wheel["url"], timeout=120) as response, archive.open("wb") as output:
+                shutil.copyfileobj(response, output)
+            with archive.open("rb") as downloaded:
+                digest = hashlib.file_digest(downloaded, "sha256").hexdigest()
+            if digest != wheel["digests"]["sha256"]:
+                raise RuntimeError("OpenCV wheel checksum mismatch.")
+            overlay = temporary / "overlay"
+            overlay.mkdir()
+            with zipfile.ZipFile(archive) as package:
+                for entry in package.namelist():
+                    path = Path(entry)
+                    if path.is_absolute() or ".." in path.parts:
+                        raise RuntimeError("Unsafe OpenCV wheel path.")
+                package.extractall(overlay)
+            if not (overlay / "cv2" / "__init__.py").is_file():
+                raise RuntimeError("OpenCV wheel is missing cv2.")
+            try:
+                overlay.rename(target)
+            except FileExistsError:
+                if not (target / "cv2" / "__init__.py").is_file():
+                    raise
+
+    marker = "_VISUAL_MEMORY_OPENCV_OVERLAY"
+    if os.environ.get(marker) != str(target):
+        env = os.environ.copy()
+        env[marker] = str(target)
+        previous = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = str(target) + (os.pathsep + previous if previous else "")
+        os.execve(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]], env)
+
+    sys.path.insert(0, str(target))
+    import cv2
+
+    if (not Path(cv2.__file__).resolve().is_relative_to(target.resolve())
+            or cv2.__version__ != "4.13.0" or not hasattr(cv2, "dnn")):
+        raise RuntimeError(
+            f"Visual Memory requires OpenCV 4.13 with DNN; loaded {cv2.__version__} "
+            f"from {cv2.__file__}."
+        )
+    print(f"[visual_memory] OpenCV {cv2.__version__} with DNN: {cv2.__file__}")
+
+
+_load_dnn_opencv()
+
 import uvicorn
 from arduino.app_utils import App, Bridge
 from visual_memory import VisualMemory

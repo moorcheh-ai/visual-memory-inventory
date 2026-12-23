@@ -1,5 +1,5 @@
 setuptools<81
-opencv-python-headless
+opencv-python-headless==4.13.0.92
 numpy
 pillow
 requests>=2.31,<3
