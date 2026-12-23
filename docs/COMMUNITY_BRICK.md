@@ -66,43 +66,23 @@ Once listed, users can install Visual Memory from App Lab's Bricks panel.
 
 ## Build a local App Lab test ZIP
 
-To preserve the known-working export exactly, run
+From the repository root, run `python scripts/package_app_lab_test.py`.
+This overwrites `dist/visual-memory.zip`. Import the intact ZIP using
+**Apps → Create New App → Import App → Import from Computer**. Connect the
+VENTUNO Q and USB camera, click **Run**, and open the URL printed in the Python
+console. This package embeds the app-local Brick and does not require a
+registry listing.
 
-```powershell
-python scripts/package_app_lab_test.py --baseline "$HOME/Downloads/Edge AI/visual-memory-inventory.zip"
-```
-
-This creates `dist/visual-memory-inventory-baseline.zip` with identical
-contents. The export includes example face and product images. Review them
-before sharing the archive publicly.
-
-The source-built test ZIP uses the app-local ID `visual_memory`. The
-namespaced ID `moorcheh:visual_memory` is for the published registry Brick
-and requires a registry installation.
-
-From the repository root, run
-
-```powershell
-python scripts/package_app_lab_test.py
-```
-
-Import `dist/visual-memory-community-local-test.zip` through **Apps → Create New App →
-Import App → Import from Computer**. Keep the ZIP intact. This test package
-embeds the Brick in the app, so registry approval is unnecessary.
-Connect the VENTUNO Q and USB camera, then click **Run**. Open the URL printed
-in the Python console and complete Moorcheh Edge activation.
-
-The generated ZIP excludes runtime records and license tokens. It requires
-network access for dependencies and model downloads. The test package has
-not been verified on a physical board.
+The generated ZIP excludes runtime records and license tokens. It needs
+network access for the initial downloads. Physical-board validation remains
+necessary after packaging changes.
 
 ## Complete application distribution
 
-For users who want the full UI, export the original working application from
-App Lab as a ZIP and attach it to a separate release. The registry ZIP is a
-reusable Brick package. The demo app references the published Brick and requires
-its installation through App Lab. The demo starts the license UI and shares
-the recognition loop with it.
+The registry package installs a reusable Brick. To run the complete application,
+install Visual Memory in App Lab, open its `visual_memory_demo` example and click
+**Run**. Open the printed URL for the existing activation page or the application.
+The example references the published `moorcheh:visual_memory` Brick.
 
 See [Arduino's publishing guide](https://github.com/arduino/arduino-brick-registry#share-your-brick)
 and [Custom Brick documentation](https://docs.arduino.cc/software/app-lab/bricks/custom-bricks/).
